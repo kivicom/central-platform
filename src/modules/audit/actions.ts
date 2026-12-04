@@ -27,6 +27,12 @@ export const AUDIT_ACTIONS = [
   "credential.revoke",
   "domain.add",
   "domain.remove",
+  "plan.create",
+  "plan.draft_save",
+  "plan.draft_discard",
+  "plan.publish",
+  "plan.archive",
+  "plan.restore",
   "cli.owner_create",
   "cli.mfa_reset",
 ] as const;

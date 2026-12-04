@@ -1,6 +1,5 @@
 import { z } from "zod";
-
-const currencies = new Set(Intl.supportedValuesOf("currency"));
+import { currency } from "../../lib/money";
 
 function isTimeZone(value: string): boolean {
   // Лише назви IANA, не зсуви на кшталт +02:00.
@@ -23,6 +22,6 @@ export const customerFields = z.object({
   email: optional(z.string().max(200).regex(z.regexes.email, "некоректний email")),
   phone: optional(z.string().regex(/^\+?[0-9 ()-]{5,30}$/, "лише цифри, пробіли, ()-")),
   telegram: optional(z.string().regex(/^@?[A-Za-z0-9_]{5,32}$/, "очікується username")),
-  billingCurrency: z.string().trim().toUpperCase().refine((c) => currencies.has(c), "невідомий код ISO 4217"),
+  billingCurrency: currency,
   timezone: z.string().trim().max(64).refine(isTimeZone, "невідома IANA timezone"),
 });

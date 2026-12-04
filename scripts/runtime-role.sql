@@ -13,4 +13,7 @@ REVOKE UPDATE, DELETE, TRUNCATE ON "ProductVersion", "Feature", "ProductVersionF
 REVOKE DELETE, TRUNCATE ON "Product" FROM central_app;
 REVOKE DELETE, TRUNCATE ON "Customer", "Instance", "InstanceCredential", "License" FROM central_app;
 REVOKE TRUNCATE ON "Domain" FROM central_app;
+REVOKE UPDATE, DELETE, TRUNCATE ON "PlanVersion", "PlanFeature" FROM central_app;
+REVOKE DELETE, TRUNCATE ON "Plan" FROM central_app;
+REVOKE TRUNCATE ON "PlanDraft" FROM central_app;
 REVOKE ALL ON "_prisma_migrations" FROM central_app;

@@ -163,23 +163,26 @@ model Product {
   versions        ProductVersion[]
   features        Feature[]
   instances       Instance[]
+  plans           Plan[]
 
   @@index([status, slug])
 }
 
 // Незмінна (тригер у міграції). publishedBy без FK, як actorId в AuditLog.
 model ProductVersion {
-  id          String                  @id @default(uuid())
-  productId   String
-  version     String
-  manifest    Json
-  sha256      String
-  reason      String
-  publishedAt DateTime                @default(now()) @db.Timestamptz(3)
-  publishedBy String
-  product     Product                 @relation(fields: [productId], references: [id])
-  features    ProductVersionFeature[]
-  instances   Instance[]
+  id           String                  @id @default(uuid())
+  productId    String
+  version      String
+  manifest     Json
+  sha256       String
+  reason       String
+  publishedAt  DateTime                @default(now()) @db.Timestamptz(3)
+  publishedBy  String
+  product      Product                 @relation(fields: [productId], references: [id])
+  features     ProductVersionFeature[]
+  instances    Instance[]
+  planDrafts   PlanDraft[]
+  planVersions PlanVersion[]
 
   @@unique([productId, version])
   // Ціль composite FK з Instance: версія завжди належить продукту.
@@ -194,6 +197,7 @@ model Feature {
   type      FeatureType
   product   Product                 @relation(fields: [productId], references: [id])
   versions  ProductVersionFeature[]
+  plans     PlanFeature[]
 
   @@unique([productId, key])
 }
@@ -298,4 +302,70 @@ model Domain {
   instance   Instance @relation(fields: [instanceId], references: [id])
 
   @@index([instanceId])
+}
+
+model Plan {
+  id            String        @id @default(uuid())
+  productId     String
+  name          String
+  status        RecordStatus  @default(ACTIVE)
+  // Номер останньої опублікованої версії, 0 — ще не публікувався.
+  latestVersion Int           @default(0)
+  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
+  product       Product       @relation(fields: [productId], references: [id])
+  draft         PlanDraft?
+  versions      PlanVersion[]
+
+  @@unique([productId, name])
+  // Ціль composite FK з PlanVersion.
+  @@unique([id, productId])
+  @@index([status, name])
+}
+
+// Єдина редагована чернетка тарифу. features — увімкнені: key → true | число | null.
+model PlanDraft {
+  planId           String         @id
+  productVersionId String
+  monthlyMinor     Int
+  setupMinor       Int
+  currency         String
+  features         Json
+  revision         Int            @default(1)
+  updatedAt        DateTime       @updatedAt @db.Timestamptz(3)
+  plan             Plan           @relation(fields: [planId], references: [id])
+  productVersion   ProductVersion @relation(fields: [productVersionId], references: [id])
+}
+
+// Незмінна, publishedAt виставляє БД (тригери в міграції). На неї посилатиметься Subscription (CP-05).
+model PlanVersion {
+  id               String         @id @default(uuid())
+  planId           String
+  productId        String
+  productVersionId String
+  version          Int
+  monthlyMinor     Int
+  setupMinor       Int
+  currency         String
+  reason           String
+  publishedAt      DateTime       @default(now()) @db.Timestamptz(3)
+  publishedBy      String
+  plan             Plan           @relation(fields: [planId, productId], references: [id, productId])
+  productVersion   ProductVersion @relation(fields: [productVersionId, productId], references: [id, productId])
+  features         PlanFeature[]
+
+  @@unique([planId, version])
+}
+
+// Повний знімок features версії manifest. Для LIMIT: enabled і limit = null — без обмеження.
+model PlanFeature {
+  planVersionId String
+  featureId     String
+  enabled       Boolean
+  limit         Int?
+  planVersion   PlanVersion @relation(fields: [planVersionId], references: [id])
+  feature       Feature     @relation(fields: [featureId], references: [id])
+
+  @@id([planVersionId, featureId])
+  @@index([featureId])
 }

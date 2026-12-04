@@ -13,6 +13,7 @@ export function Nav() {
     <nav>
       <Link href="/dashboard">Огляд</Link>
       <Link href="/products">Продукти</Link>
+      <Link href="/plans">Тарифи</Link>
       <Link href="/customers">Заказчики</Link>
       <Link href="/instances">Instances</Link>
       <Link href="/audit">Audit</Link>
