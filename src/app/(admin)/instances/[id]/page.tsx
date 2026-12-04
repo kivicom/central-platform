@@ -45,6 +45,12 @@ export default async function InstancePage({ params }: PageProps<"/instances/[id
           )}
         </p>
 
+        <p>
+          {instance.heartbeat
+            ? `Runtime ${instance.heartbeat.version}, ${instance.heartbeat.status}, останній heartbeat ${date(instance.heartbeat.receivedAt)}.`
+            : "Heartbeat ще не надходив."}
+        </p>
+
         <h2>Публічна конфігурація</h2>
         <p>Revision {instance.configRevision}. Секрети сюди не вписуйте: це публічні дані.</p>
         <details>
@@ -77,6 +83,9 @@ export default async function InstancePage({ params }: PageProps<"/instances/[id
         <h2>Ліцензія</h2>
         <p>{license ? `${license.mode} з ${date(license.issuedAt)}` : "Не задана."}</p>
         {license?.mode === "PERPETUAL" && <p><code>{JSON.stringify(scope)}</code></p>}
+        {license?.mode === "PERPETUAL" && !archived && (
+          <p><a href={`/instances/${id}/license`} download>Завантажити offline-ліцензію</a></p>
+        )}
         {!archived && (
           <ActionForm key={`license-${license?.id}-${productVersion.id}`} action={actions.setLicense} submit="Змінити ліцензію">
             {hidden}

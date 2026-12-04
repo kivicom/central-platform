@@ -1,5 +1,7 @@
 node_modules
 .next
+packages/*/dist
+*.pem
 .git
 .env
 .env.*

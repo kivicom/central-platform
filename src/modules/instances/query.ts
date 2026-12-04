@@ -45,6 +45,7 @@ export const findInstance = (id: string) =>
         },
       },
       productVersion: true,
+      heartbeat: true,
       // Hash на сторінку не потрапляє.
       credentials: {
         where: liveCredentials(),

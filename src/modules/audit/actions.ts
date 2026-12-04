@@ -22,6 +22,7 @@ export const AUDIT_ACTIONS = [
   "instance.archive",
   "instance.restore",
   "license.set",
+  "license.export",
   "credential.issue",
   "credential.rotate",
   "credential.revoke",

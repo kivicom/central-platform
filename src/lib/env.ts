@@ -5,6 +5,9 @@ const schema = z
     DATABASE_URL: z.string().startsWith("postgres"),
     BETTER_AUTH_SECRET: z.string().min(32),
     BETTER_AUTH_URL: z.url(),
+    // Ed25519 private key (PEM) для підпису entitlements. Без нього адмінка працює, а endpoint відповідає 503.
+    ENTITLEMENT_SIGNING_KEY_FILE: z.string().optional(),
+    ENTITLEMENT_SIGNING_KID: z.string().regex(/^[A-Za-z0-9._-]{1,32}$/).optional(),
     NODE_ENV: z.string().default("development"),
     // Через кому. Кожен префікс закінчується "/", інакше ghcr.io/org пропустив би ghcr.io/org-evil.
     // Порожній список відхиляє всі образи.

@@ -1,5 +1,8 @@
 node_modules/
 .next/
+packages/*/dist/
+*.tgz
+*.pem
 .env
 .env.*
 !.env.example

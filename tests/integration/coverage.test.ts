@@ -18,8 +18,18 @@ const entryPoints = files.filter(
   (f) => /\/(page\.tsx|route\.ts)$/.test(f) || /^\s*["']use server["']/.test(readFileSync(f, "utf8")),
 );
 
+// API v1 не використовує сесію власника: кожен метод загорнутий у перевірку credential instance.
+const isInstanceApi = (f: string) => f.startsWith(join("src", "app", "api", "v1"));
+
 describe("кожна точка входу захищена", () => {
-  it.each(entryPoints.filter((f) => !PUBLIC.has(f)))("%s", (file) => {
+  it.each(entryPoints.filter(isInstanceApi))("%s: credential instance", (file) => {
+    const source = readFileSync(file, "utf8");
+    const exported = source.split(/^export /m).slice(1);
+    expect(exported.length).toBeGreaterThan(0);
+    for (const block of exported) expect(block).toMatch(/^const (GET|POST) = instanceRoute\(/);
+  });
+
+  it.each(entryPoints.filter((f) => !PUBLIC.has(f) && !isInstanceApi(f)))("%s", (file) => {
     const source = readFileSync(file, "utf8");
     if (/^\s*["']use server["']/.test(source)) {
       const exported = source.split(/^export /m).slice(1);

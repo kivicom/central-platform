@@ -1,6 +1,6 @@
 # Central Platform
 
-Control plane для BeautyTech, LegalTech та наступних продуктів. Реалізовано CP-01 (каркас і авторизація), CP-02 (каталог продуктів) CP-03 (заказчики й instances) та CP-04 (редактор тарифів); CP-05 (підписки та ручні оплати) на перевірці.
+Control plane для BeautyTech, LegalTech та наступних продуктів. Реалізовано CP-01 (каркас і авторизація), CP-02 (каталог продуктів) CP-03 (заказчики й instances) CP-04 (редактор тарифів) та CP-05 (підписки та ручні оплати); CP-06 (API і SDK) на перевірці.
 
 ## Локальний запуск
 Потрібні Node 24 (`nvm use`) і Docker.
@@ -76,8 +76,19 @@ Staging ще не розгортався: хостинг не обраний.
 - Після міграції повторно виконай `scripts/runtime-role.sql` (нові права, зокрема на sequences).
 - **Відкат:** міграція лише додає таблиці, тож попередній образ запускається. Але він не знає про підписки і дозволить архів instance чи зміну валюти заказчика з чинним договором.
 
+## API v1 і SDK
+Endpoints instance: `GET config|entitlements|subscription`, `POST heartbeat|events` під `/api/v1/instance/`. `Authorization: Bearer <credential>`, помилки `{code,message,requestId}`. SDK і правила для продуктів: [packages/sdk/README.md](packages/sdk/README.md).
+
+- **Ключ підпису** (поза репозиторієм і БД): `npm run signing-key:generate -- /шлях/signing.pem`, потім `ENTITLEMENT_SIGNING_KEY_FILE` і `ENTITLEMENT_SIGNING_KID`. У контейнер файл монтується read-only і має читатися користувачем `node`. Без нього `entitlements` відповідає 503.
+- **Резервна копія** private key окремо від БД: без нього доведеться оновлювати public key в усіх продуктах.
+- **Ротація:** 1) згенерувати новий ключ; 2) додати його public key з новим `kid` у `publicKeys` продуктів; 3) змінити файл і `kid` у Central та перезапустити; 4) прибрати старий public key, коли в обігу не лишилось його snapshot і offline-ліцензій.
+- **Компрометація:** одразу змінити ключ і прибрати старий public key з продуктів; perpetual-ліцензії видати заново.
+- **Offline-ліцензія:** сторінка instance з `PERPETUAL` → «Завантажити offline-ліцензію» → `importLicense()` у runtime.
+- Після міграції повторно виконай `scripts/runtime-role.sql`.
+- **Відкат:** міграція лише додає таблиці. Попередній образ не має API v1: продукти працюють з кешу до `expiresAt`, далі SAFE.
+
 ## Правило для нового коду
-Кожна page, Server Action і route handler викликає `requireOwner()` або `ownerMutation()`. `tests/integration/coverage.test.ts` падає, якщо guard забули. Бізнес-зміни роби через `ownerMutation`: запис audit потрапляє в ту саму транзакцію.
+Кожна page, Server Action і route handler викликає `requireOwner()` або `ownerMutation()`. Винятки — `src/app/api/v1/`: там кожен метод загортається в `instanceRoute()`. `tests/integration/coverage.test.ts` падає, якщо guard забули. Бізнес-зміни роби через `ownerMutation`: запис audit потрапляє в ту саму транзакцію.
 
 ## Backup і restore
 Ще не реалізовано (CP-09). До production потрібні зашифровані копії БД та окреме збереження `BETTER_AUTH_SECRET`: без нього TOTP-секрети не розшифрувати.

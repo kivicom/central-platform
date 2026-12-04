@@ -259,6 +259,9 @@ model Instance {
   licenses         License[]
   domains          Domain[]
   subscriptions    Subscription[]
+  entitlementState EntitlementState?
+  heartbeat        InstanceHeartbeat?
+  events           InstanceEvent[]
 
   @@index([customerId, status])
   @@index([productId, status])
@@ -493,4 +496,37 @@ model Notification {
 
   @@unique([subscriptionId, periodEnd, type])
   @@index([createdAt])
+}
+
+// Монотонна revision snapshot: росте, коли змінюється вміст, зокрема лише від плину часу.
+model EntitlementState {
+  instanceId  String   @id
+  revision    BigInt
+  contentHash String
+  instance    Instance @relation(fields: [instanceId], references: [id])
+}
+
+// Лише останній стан. Історія й алерти — CP-09.
+model InstanceHeartbeat {
+  instanceId String   @id
+  version    String
+  status     String
+  sentAt     DateTime @db.Timestamptz(3)
+  receivedAt DateTime @db.Timestamptz(3)
+  metrics    Json?
+  instance   Instance @relation(fields: [instanceId], references: [id])
+}
+
+// Append-only (тригер). Даних кінцевих клієнтів тут немає.
+model InstanceEvent {
+  instanceId  String
+  eventId     String
+  type        String
+  occurredAt  DateTime @db.Timestamptz(3)
+  metadata    Json?
+  payloadHash String
+  receivedAt  DateTime @default(now()) @db.Timestamptz(3)
+  instance    Instance @relation(fields: [instanceId], references: [id])
+
+  @@id([instanceId, eventId])
 }
