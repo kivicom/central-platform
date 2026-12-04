@@ -9,6 +9,7 @@
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "ajv": "8.20.0",
     "better-auth": "1.7.29",
     "next": "16.5.0",
     "qrcode": "1.5.4",

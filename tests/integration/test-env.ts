@@ -12,4 +12,5 @@ export const testEnv = {
   DATABASE_URL: server.toString(),
   BETTER_AUTH_SECRET: "test-only-secret-0123456789-0123456789",
   BETTER_AUTH_URL: "http://localhost:3000",
+  ALLOWED_IMAGE_PREFIXES: "ghcr.io/kivicom/",
 };

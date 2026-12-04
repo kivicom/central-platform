@@ -12,6 +12,7 @@ export function Nav() {
   return (
     <nav>
       <Link href="/dashboard">Огляд</Link>
+      <Link href="/products">Продукти</Link>
       <Link href="/audit">Audit</Link>
       <Link href="/account">Акаунт</Link>
       <button type="button" onClick={signOut}>Вийти</button>

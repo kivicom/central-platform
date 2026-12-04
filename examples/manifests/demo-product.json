@@ -1,0 +1,60 @@
+{
+  "manifestFormat": 1,
+  "slug": "demo-product",
+  "name": "Demo Product",
+  "version": "1.0.0",
+  "features": [
+    {
+      "key": "booking",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "reminders",
+      "type": "boolean",
+      "default": false,
+      "dependencies": [
+        "booking"
+      ]
+    },
+    {
+      "key": "staff_seats",
+      "type": "limit",
+      "default": 1
+    }
+  ],
+  "publicConfigSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "required": [
+      "title"
+    ]
+  },
+  "secretRefs": [
+    {
+      "name": "TELEGRAM_BOT_TOKEN",
+      "required": true
+    }
+  ],
+  "components": [
+    {
+      "name": "app",
+      "image": "ghcr.io/kivicom/demo@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "healthPath": "/api/health",
+      "resources": {
+        "cpuMillis": 500,
+        "memoryMb": 512,
+        "diskMb": 2048
+      },
+      "migrationHook": "prisma-migrate-deploy",
+      "backupHook": "postgres-dump"
+    }
+  ]
+}

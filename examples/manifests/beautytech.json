@@ -1,0 +1,214 @@
+{
+  "manifestFormat": 1,
+  "slug": "beautytech",
+  "name": "BeautyTech",
+  "version": "1.0.0",
+  "features": [
+    {
+      "key": "booking",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "catalog",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "schedule",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "reminders",
+      "type": "boolean",
+      "default": false,
+      "dependencies": [
+        "booking"
+      ]
+    },
+    {
+      "key": "basic_crm",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "calendar",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "advanced_crm",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "visit_history",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "no_show",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "cashbox",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "analytics",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "loyalty",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "certificates",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "packages",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "slot_offers",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "questionnaires",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "photos",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "broadcasts",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "client_portal",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "website",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "web_booking",
+      "type": "boolean",
+      "default": false,
+      "dependencies": [
+        "website",
+        "booking"
+      ]
+    },
+    {
+      "key": "shop",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "blog",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "gallery",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "seo",
+      "type": "boolean",
+      "default": false
+    }
+  ],
+  "publicConfigSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "businessName": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "timezone": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "currency": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 3
+      }
+    },
+    "required": [
+      "businessName",
+      "timezone",
+      "currency"
+    ]
+  },
+  "secretRefs": [
+    {
+      "name": "BOT_TOKEN",
+      "required": true
+    },
+    {
+      "name": "MONGO_URI",
+      "required": true
+    },
+    {
+      "name": "DATABASE_URL",
+      "required": true
+    },
+    {
+      "name": "NEXTAUTH_SECRET",
+      "required": true
+    },
+    {
+      "name": "BOOKING_API_KEY",
+      "required": true
+    }
+  ],
+  "components": [
+    {
+      "name": "bot",
+      "image": "ghcr.io/kivicom/nail-booking@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "healthPath": "/api/health",
+      "resources": {
+        "cpuMillis": 500,
+        "memoryMb": 512,
+        "diskMb": 2048
+      },
+      "migrationHook": "none",
+      "backupHook": "mongo-dump"
+    },
+    {
+      "name": "website",
+      "image": "ghcr.io/kivicom/nail-studio@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "healthPath": "/api/health",
+      "resources": {
+        "cpuMillis": 500,
+        "memoryMb": 512,
+        "diskMb": 2048
+      },
+      "migrationHook": "prisma-migrate-deploy",
+      "backupHook": "postgres-dump"
+    }
+  ]
+}

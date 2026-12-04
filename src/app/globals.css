@@ -10,3 +10,7 @@ th, td { text-align: left; padding: 0.375rem 0.5rem; border-bottom: 1px solid Gr
 .error { color: #c62828; }
 .codes { columns: 2; font-family: ui-monospace, monospace; }
 code { overflow-wrap: anywhere; }
+form.wide { max-width: none; }
+textarea { font: 0.875rem ui-monospace, monospace; padding: 0.5rem; }
+label.inline { display: flex; gap: 0.5rem; align-items: center; }
+section { display: grid; gap: 0.75rem; }

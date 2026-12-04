@@ -23,6 +23,7 @@ jobs:
       DATABASE_URL: postgresql://central:central-local-only@localhost:5432/central
       BETTER_AUTH_SECRET: ci-only-secret-0123456789-0123456789
       BETTER_AUTH_URL: http://localhost:3000
+      ALLOWED_IMAGE_PREFIXES: ghcr.io/kivicom/
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

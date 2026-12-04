@@ -8,7 +8,7 @@ export default async function DashboardPage() {
       <Nav />
       <main>
         <h1>Огляд</h1>
-        <p>Вітаю, {user.name}. Каталог продуктів і показники з&apos;являться в наступних задачах.</p>
+        <p>Вітаю, {user.name}. Показники з&apos;являться в наступних задачах.</p>
       </main>
     </>
   );

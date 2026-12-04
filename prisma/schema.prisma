@@ -141,3 +141,69 @@ model AuditLog {
   @@index([actorId, occurredAt])
   @@index([targetType, targetId])
 }
+
+enum ProductStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum FeatureType {
+  BOOLEAN
+  LIMIT
+}
+
+model Product {
+  id              String           @id @default(uuid())
+  slug            String           @unique
+  name            String
+  status          ProductStatus    @default(ACTIVE)
+  manifestVersion String
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
+  versions        ProductVersion[]
+  features        Feature[]
+
+  @@index([status, slug])
+}
+
+// Незмінна (тригер у міграції). publishedBy без FK, як actorId в AuditLog.
+model ProductVersion {
+  id          String                  @id @default(uuid())
+  productId   String
+  version     String
+  manifest    Json
+  sha256      String
+  reason      String
+  publishedAt DateTime                @default(now()) @db.Timestamptz(3)
+  publishedBy String
+  product     Product                 @relation(fields: [productId], references: [id])
+  features    ProductVersionFeature[]
+
+  @@unique([productId, version])
+}
+
+// Стабільна ідентичність feature key: на неї посилатиметься PlanFeature (CP-04).
+model Feature {
+  id        String                  @id @default(uuid())
+  productId String
+  key       String
+  type      FeatureType
+  product   Product                 @relation(fields: [productId], references: [id])
+  versions  ProductVersionFeature[]
+
+  @@unique([productId, key])
+}
+
+// default і dependencies залежать від версії manifest. Для LIMIT null = без обмеження.
+model ProductVersionFeature {
+  productVersionId String
+  featureId        String
+  defaultEnabled   Boolean?
+  defaultLimit     Int?
+  dependencies     String[]
+  productVersion   ProductVersion @relation(fields: [productVersionId], references: [id])
+  feature          Feature        @relation(fields: [featureId], references: [id])
+
+  @@id([productVersionId, featureId])
+  @@index([featureId])
+}

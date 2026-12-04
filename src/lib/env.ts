@@ -6,6 +6,13 @@ const schema = z
     BETTER_AUTH_SECRET: z.string().min(32),
     BETTER_AUTH_URL: z.url(),
     NODE_ENV: z.string().default("development"),
+    // Через кому. Кожен префікс закінчується "/", інакше ghcr.io/org пропустив би ghcr.io/org-evil.
+    // Порожній список відхиляє всі образи.
+    ALLOWED_IMAGE_PREFIXES: z
+      .string()
+      .default("")
+      .transform((v) => v.split(",").map((p) => p.trim()).filter(Boolean))
+      .pipe(z.array(z.string().regex(/^[a-z0-9.-]+(:\d+)?\/([a-z0-9._-]+\/)*$/, "префікс має закінчуватися /"))),
   })
   .refine(
     (v) => {

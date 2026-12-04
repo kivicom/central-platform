@@ -9,6 +9,10 @@ export const AUDIT_ACTIONS = [
   "auth.password_change",
   "auth.sessions_revoke",
   "user.profile_update",
+  "product.register",
+  "product.version_publish",
+  "product.archive",
+  "product.restore",
   "cli.owner_create",
   "cli.mfa_reset",
 ] as const;

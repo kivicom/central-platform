@@ -1,0 +1,178 @@
+{
+  "manifestFormat": 1,
+  "slug": "legaltech",
+  "name": "LegalTech",
+  "version": "1.0.0",
+  "features": [
+    {
+      "key": "website",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "services",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "lead_form",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "lead_crm",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "content",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "seo",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "telegram_notice",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "booking",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "calendar",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "reminders",
+      "type": "boolean",
+      "default": false,
+      "dependencies": [
+        "calendar"
+      ]
+    },
+    {
+      "key": "clients",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "consultations",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "payments_record",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "blog",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "analytics",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "cases",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "deadlines",
+      "type": "boolean",
+      "default": false,
+      "dependencies": [
+        "cases"
+      ]
+    },
+    {
+      "key": "documents",
+      "type": "boolean",
+      "default": false,
+      "dependencies": [
+        "cases"
+      ]
+    },
+    {
+      "key": "client_portal",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "staff",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "key": "ai_assistant",
+      "type": "boolean",
+      "default": false
+    }
+  ],
+  "publicConfigSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "brandName": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "timezone": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "required": [
+      "brandName",
+      "timezone"
+    ]
+  },
+  "secretRefs": [
+    {
+      "name": "DATABASE_URL",
+      "required": true
+    },
+    {
+      "name": "ADMIN_PASSWORD_HASH",
+      "required": true
+    },
+    {
+      "name": "ADMIN_TOTP_SECRET",
+      "required": true
+    },
+    {
+      "name": "TELEGRAM_BOT_TOKEN",
+      "required": true
+    },
+    {
+      "name": "TELEGRAM_WEBHOOK_SECRET",
+      "required": true
+    }
+  ],
+  "components": [
+    {
+      "name": "web",
+      "image": "ghcr.io/kivicom/legaltech@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "healthPath": "/api/health",
+      "resources": {
+        "cpuMillis": 500,
+        "memoryMb": 512,
+        "diskMb": 2048
+      },
+      "migrationHook": "none",
+      "backupHook": "postgres-dump"
+    }
+  ]
+}
