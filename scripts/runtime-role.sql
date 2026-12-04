@@ -1,0 +1,12 @@
+-- Роль для застосунку (міграції виконує власник БД). Запуск після кожної міграції:
+--   psql "$OWNER_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/runtime-role.sql
+-- Пароль задається окремо: ALTER ROLE central_app PASSWORD '...';
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'central_app') THEN
+    CREATE ROLE central_app LOGIN;
+  END IF;
+END $$;
+GRANT USAGE ON SCHEMA public TO central_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO central_app;
+REVOKE UPDATE, DELETE, TRUNCATE ON "AuditLog" FROM central_app;
+REVOKE ALL ON "_prisma_migrations" FROM central_app;

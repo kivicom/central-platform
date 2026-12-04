@@ -1,0 +1,37 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: central
+          POSTGRES_PASSWORD: central-local-only
+          POSTGRES_DB: central
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U central" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      TEST_DATABASE_SERVER: postgresql://central:central-local-only@localhost:5432
+      # Значення лише для build: реальних секретів у CI немає.
+      DATABASE_URL: postgresql://central:central-local-only@localhost:5432/central
+      BETTER_AUTH_SECRET: ci-only-secret-0123456789-0123456789
+      BETTER_AUTH_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npm run test:e2e

@@ -1,0 +1,8 @@
+# CENTRAL_DOMAIN і upstream задаються оточенням. Порт застосунку назовні не відкривати:
+# rate limit довіряє X-Real-IP, який тут завжди перезаписується.
+{$CENTRAL_DOMAIN} {
+	reverse_proxy {$CENTRAL_UPSTREAM:app:3000} {
+		header_up X-Real-IP {remote_host}
+		header_up X-Request-Id {http.request.uuid}
+	}
+}
