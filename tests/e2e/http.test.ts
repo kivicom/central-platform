@@ -27,7 +27,7 @@ beforeAll(async () => {
 afterAll(() => void server.kill());
 
 describe("HTTP без авторизації", () => {
-  it.each(["/", "/dashboard", "/audit", "/products", "/products/new", "/products/x", "/plans", "/plans/new", "/plans/x", "/plans/x/draft", "/plans/x/versions/1", "/customers", "/customers/new", "/customers/x", "/instances", "/instances/new", "/instances/x", "/account", "/setup-mfa"])("%s веде на login", async (path) => {
+  it.each(["/", "/dashboard", "/audit", "/products", "/products/new", "/products/x", "/plans", "/plans/new", "/plans/x", "/plans/x/draft", "/plans/x/versions/1", "/customers", "/customers/new", "/customers/x", "/instances", "/instances/new", "/instances/x", "/subscriptions", "/subscriptions/new", "/subscriptions/x", "/invoices", "/invoices/x", "/payments", "/notifications", "/account", "/setup-mfa"])("%s веде на login", async (path) => {
     for (const cookie of ["", "better-auth.session_token=forged.forged"]) {
       const response = await get(path, { cookie });
       const body = await response.text();

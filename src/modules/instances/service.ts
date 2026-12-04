@@ -2,6 +2,10 @@ import { Prisma, type LicenseMode, type RecordStatus } from "../../generated/pri
 import type { Tx } from "../../lib/db";
 import { UserError } from "../../lib/errors";
 import { canonicalJson, type Manifest } from "../catalog/manifest";
+import { versionTerms } from "../plans/service";
+import { checkFeatureSet } from "../catalog/feature-set";
+import { liveWhere } from "../subscriptions/state";
+import { compatibleVersion, termAt } from "../subscriptions/terms";
 import { lockCustomer } from "../customers/service";
 import { checkConfig, parseConfig } from "./config";
 import { normalizeHostname } from "./hostname";
@@ -47,6 +51,8 @@ export async function updateConfig(tx: Tx, id: string, input: { productVersionId
   const license = instance.licenses[0];
   if (license?.mode === "PERPETUAL") checkScope(manifest, license.scope as Scope);
 
+  await checkSubscriptionTerms(tx, id, manifest);
+
   const revision = instance.configRevision + 1;
   await tx.instance.update({
     where: { id },
@@ -59,9 +65,27 @@ export async function updateConfig(tx: Tx, id: string, input: { productVersionId
   return { revision, version: version.version };
 }
 
+/** Нова версія manifest має підтримувати чинні й заплановані умови підписки. */
+async function checkSubscriptionTerms(tx: Tx, instanceId: string, manifest: Manifest) {
+  const now = new Date();
+  const subscription = await tx.subscription.findFirst({
+    where: { ...liveWhere(now), instanceId },
+    include: { terms: { orderBy: { seq: "desc" } } },
+  });
+  if (!subscription) return;
+  const { terms } = subscription;
+  const future = terms.filter((t) => t.effectiveFrom > now).map((t) => termAt(terms, t.effectiveFrom));
+  for (const id of new Set([termAt(terms, now), ...future].map((t) => t.planVersionId))) {
+    checkFeatureSet(manifest, versionTerms(await compatibleVersion(tx, id)).features);
+  }
+}
+
 export async function setLicense(tx: Tx, id: string, mode: LicenseMode, scope: Scope) {
   const instance = await lockInstance(tx, id);
   if (mode === "PERPETUAL") checkScope(instance.productVersion.manifest as Manifest, scope);
+  if (mode === "PERPETUAL" && (await tx.subscription.count({ where: { ...liveWhere(new Date()), instanceId: id } }))) {
+    throw new UserError("спершу завершіть підписку");
+  }
   const next = mode === "PERPETUAL" ? scope : {};
   const current = instance.licenses[0];
   if (current?.mode === mode && canonicalJson(current.scope) === canonicalJson(next)) {
@@ -78,6 +102,9 @@ export async function setInstanceStatus(tx: Tx, id: string, status: RecordStatus
   const { count } = await tx.instance.updateMany({ where: { id, status: { not: status } }, data: { status } });
   if (!count) throw new UserError("статус уже встановлений");
   if (status === "ARCHIVED") {
+    if (await tx.subscription.count({ where: { ...liveWhere(new Date()), instanceId: id } })) {
+      throw new UserError("спершу завершіть підписку");
+    }
     await tx.instanceCredential.updateMany({ where: { instanceId: id, revokedAt: null }, data: { revokedAt: new Date() } });
   }
 }

@@ -38,6 +38,13 @@ export default async function InstancePage({ params }: PageProps<"/instances/[id
         </p>
         <p>ID: <code>{id}</code>. Створений {date(instance.createdAt)}.</p>
 
+        <p>
+          <Link href={{ pathname: "/subscriptions", query: { instance: id } }}>Підписки</Link>
+          {!archived && license?.mode !== "PERPETUAL" && (
+            <> · <Link href={{ pathname: "/subscriptions/new", query: { instance: id } }}>Нова підписка</Link></>
+          )}
+        </p>
+
         <h2>Публічна конфігурація</h2>
         <p>Revision {instance.configRevision}. Секрети сюди не вписуйте: це публічні дані.</p>
         <details>

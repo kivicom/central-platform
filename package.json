@@ -38,6 +38,7 @@
     "test": "vitest run -c vitest.integration.config.ts",
     "test:e2e": "vitest run -c vitest.e2e.config.ts",
     "db:migrate": "prisma migrate deploy",
+    "notifications:run": "tsx --env-file-if-exists=.env scripts/run-notifications.ts",
     "owner:create": "tsx --env-file=.env scripts/create-owner.ts",
     "owner:reset-mfa": "tsx --env-file=.env scripts/reset-mfa.ts"
   }

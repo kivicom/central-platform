@@ -146,7 +146,11 @@ export const loadVersion = (client: Tx, planId: string, version: number) =>
 
 type LoadedVersion = NonNullable<Awaited<ReturnType<typeof loadVersion>>>;
 
-export function versionTerms(version: LoadedVersion): Terms {
+type TermsSource = Pick<LoadedVersion, "productVersionId" | "monthlyMinor" | "setupMinor" | "currency"> & {
+  features: { enabled: boolean; limit: number | null; feature: { key: string; type: "BOOLEAN" | "LIMIT" } }[];
+};
+
+export function versionTerms(version: TermsSource): Terms {
   return {
     productVersionId: version.productVersionId,
     monthlyMinor: version.monthlyMinor,

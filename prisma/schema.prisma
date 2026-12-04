@@ -223,7 +223,7 @@ enum RecordStatus {
 
 // Контакти представника бізнесу. Даних кінцевих клієнтів продуктів тут немає.
 model Customer {
-  id              String       @id @default(uuid())
+  id              String         @id @default(uuid())
   businessName    String
   contactName     String?
   email           String?
@@ -231,10 +231,12 @@ model Customer {
   telegram        String?
   billingCurrency String
   timezone        String
-  status          RecordStatus @default(ACTIVE)
-  createdAt       DateTime     @default(now()) @db.Timestamptz(3)
-  updatedAt       DateTime     @updatedAt @db.Timestamptz(3)
+  status          RecordStatus   @default(ACTIVE)
+  createdAt       DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime       @updatedAt @db.Timestamptz(3)
   instances       Instance[]
+  subscriptions   Subscription[]
+  invoices        Invoice[]
 
   @@index([status, businessName])
 }
@@ -256,6 +258,7 @@ model Instance {
   credentials      InstanceCredential[]
   licenses         License[]
   domains          Domain[]
+  subscriptions    Subscription[]
 
   @@index([customerId, status])
   @@index([productId, status])
@@ -337,9 +340,9 @@ model PlanDraft {
   productVersion   ProductVersion @relation(fields: [productVersionId], references: [id])
 }
 
-// Незмінна, publishedAt виставляє БД (тригери в міграції). На неї посилатиметься Subscription (CP-05).
+// Незмінна, publishedAt виставляє БД (тригери в міграції). На неї посилаються SubscriptionTerm та Invoice.
 model PlanVersion {
-  id               String         @id @default(uuid())
+  id               String             @id @default(uuid())
   planId           String
   productId        String
   productVersionId String
@@ -348,11 +351,13 @@ model PlanVersion {
   setupMinor       Int
   currency         String
   reason           String
-  publishedAt      DateTime       @default(now()) @db.Timestamptz(3)
+  publishedAt      DateTime           @default(now()) @db.Timestamptz(3)
   publishedBy      String
-  plan             Plan           @relation(fields: [planId, productId], references: [id, productId])
-  productVersion   ProductVersion @relation(fields: [productVersionId, productId], references: [id, productId])
+  plan             Plan               @relation(fields: [planId, productId], references: [id, productId])
+  productVersion   ProductVersion     @relation(fields: [productVersionId, productId], references: [id, productId])
   features         PlanFeature[]
+  terms            SubscriptionTerm[]
+  invoices         Invoice[]
 
   @@unique([planId, version])
 }
@@ -368,4 +373,124 @@ model PlanFeature {
 
   @@id([planVersionId, featureId])
   @@index([featureId])
+}
+
+// Лише факти. Стан (TRIAL, ACTIVE, ...) обчислюється з дат: src/modules/subscriptions/state.ts.
+model Subscription {
+  id                String             @id @default(uuid())
+  instanceId        String
+  customerId        String
+  graceDays         Int
+  trialEndsAt       DateTime?          @db.Timestamptz(3)
+  periodStart       DateTime?          @db.Timestamptz(3)
+  paidThrough       DateTime?          @db.Timestamptz(3)
+  graceUntil        DateTime?          @db.Timestamptz(3)
+  // День місяця, від якого рахуються періоди.
+  anchorDay         Int?
+  cancelAtPeriodEnd Boolean            @default(false)
+  endedAt           DateTime?          @db.Timestamptz(3)
+  createdAt         DateTime           @default(now()) @db.Timestamptz(3)
+  instance          Instance           @relation(fields: [instanceId], references: [id])
+  customer          Customer           @relation(fields: [customerId], references: [id])
+  terms             SubscriptionTerm[]
+  invoices          Invoice[]
+  payments          Payment[]
+  notifications     Notification[]
+
+  @@index([instanceId])
+  @@index([customerId])
+  @@index([paidThrough])
+}
+
+// Незмінна. Чинна на момент t: найбільший seq серед effectiveFrom <= t.
+model SubscriptionTerm {
+  seq            Int          @id @default(autoincrement())
+  subscriptionId String
+  planVersionId  String
+  effectiveFrom  DateTime     @db.Timestamptz(3)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id])
+  planVersion    PlanVersion  @relation(fields: [planVersionId], references: [id])
+
+  @@index([subscriptionId])
+}
+
+enum InvoiceStatus {
+  OPEN
+  PAID
+  VOID
+}
+
+// Суми незмінні (тригер): змінюється лише статус.
+model Invoice {
+  id             String        @id @default(uuid())
+  number         Int           @unique @default(autoincrement())
+  subscriptionId String
+  customerId     String
+  planVersionId  String
+  months         Int
+  monthlyMinor   Int
+  setupMinor     Int
+  amountMinor    Int
+  currency       String
+  status         InvoiceStatus @default(OPEN)
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  voidedAt       DateTime?     @db.Timestamptz(3)
+  subscription   Subscription  @relation(fields: [subscriptionId], references: [id])
+  customer       Customer      @relation(fields: [customerId], references: [id])
+  planVersion    PlanVersion   @relation(fields: [planVersionId], references: [id])
+  payments       Payment[]
+
+  @@index([subscriptionId])
+  @@index([customerId])
+  @@index([status, number])
+}
+
+// Незмінна, крім одноразового сторно (тригер). Даних карт тут немає.
+model Payment {
+  id              String       @id @default(uuid())
+  invoiceId       String
+  subscriptionId  String
+  amountMinor     Int
+  currency        String
+  // Унікальний серед несторнованих (partial index).
+  reference       String
+  idempotencyKey  String       @unique
+  providerRef     String?
+  paidAt          DateTime     @db.Timestamptz(3)
+  periodStart     DateTime     @db.Timestamptz(3)
+  periodEnd       DateTime     @db.Timestamptz(3)
+  // Стан підписки до оплати: потрібен для сторно.
+  prevPeriodStart DateTime?    @db.Timestamptz(3)
+  prevPaidThrough DateTime?    @db.Timestamptz(3)
+  prevAnchorDay   Int?
+  // Остання зміна умов на момент оплати.
+  termSeq         Int
+  createdAt       DateTime     @default(now()) @db.Timestamptz(3)
+  reversedAt      DateTime?    @db.Timestamptz(3)
+  reversalReason  String?
+  invoice         Invoice      @relation(fields: [invoiceId], references: [id])
+  subscription    Subscription @relation(fields: [subscriptionId], references: [id])
+
+  @@index([invoiceId])
+  @@index([subscriptionId])
+  @@index([createdAt])
+}
+
+enum NotificationType {
+  DAYS_7
+  DAYS_3
+  DAYS_1
+}
+
+model Notification {
+  id             String           @id @default(uuid())
+  subscriptionId String
+  periodEnd      DateTime         @db.Timestamptz(3)
+  type           NotificationType
+  createdAt      DateTime         @default(now()) @db.Timestamptz(3)
+  subscription   Subscription     @relation(fields: [subscriptionId], references: [id])
+
+  @@unique([subscriptionId, periodEnd, type])
+  @@index([createdAt])
 }
