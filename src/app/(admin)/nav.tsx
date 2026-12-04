@@ -19,6 +19,7 @@ export function Nav() {
       <Link href="/subscriptions">Підписки</Link>
       <Link href="/invoices">Рахунки</Link>
       <Link href="/payments">Платежі</Link>
+      <Link href="/expenses">Витрати</Link>
       <Link href="/notifications">Сповіщення</Link>
       <Link href="/audit">Audit</Link>
       <Link href="/account">Акаунт</Link>

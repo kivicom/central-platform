@@ -1,6 +1,6 @@
 # Central Platform
 
-Control plane для BeautyTech, LegalTech та наступних продуктів. Реалізовано CP-01 (каркас і авторизація), CP-02 (каталог продуктів) CP-03 (заказчики й instances) CP-04 (редактор тарифів) та CP-05 (підписки та ручні оплати); CP-06 (API і SDK) на перевірці.
+Control plane для BeautyTech, LegalTech та наступних продуктів. Реалізовано CP-01 (каркас і авторизація), CP-02 (каталог продуктів) CP-03 (заказчики й instances) CP-04 (редактор тарифів), CP-05 (підписки та ручні оплати) та CP-06 (API і SDK); CP-07 (dashboard і витрати) на перевірці.
 
 ## Локальний запуск
 Потрібні Node 24 (`nvm use`) і Docker.
@@ -86,6 +86,14 @@ Endpoints instance: `GET config|entitlements|subscription`, `POST heartbeat|even
 - **Offline-ліцензія:** сторінка instance з `PERPETUAL` → «Завантажити offline-ліцензію» → `importLicense()` у runtime.
 - Після міграції повторно виконай `scripts/runtime-role.sql`.
 - **Відкат:** міграція лише додає таблиці. Попередній образ не має API v1: продукти працюють з кешу до `expiresAt`, далі SAFE.
+
+## Dashboard і витрати
+`/dashboard` — показники по валютах без конвертації. MRR, кількості підписок і прострочка — стан на зараз; платежі, разові підключення, витрати й податки — за календарний місяць UTC.
+
+`/expenses` — разові витрати з категоріями; регулярні вносяться щоразу. Помилковий запис анулюється з причиною і вноситься заново.
+
+- Після міграції повторно виконай `scripts/runtime-role.sql`.
+- **Відкат:** міграція лише додає таблицю `Expense` та індекс, попередній образ запускається.
 
 ## Правило для нового коду
 Кожна page, Server Action і route handler викликає `requireOwner()` або `ownerMutation()`. Винятки — `src/app/api/v1/`: там кожен метод загортається в `instanceRoute()`. `tests/integration/coverage.test.ts` падає, якщо guard забули. Бізнес-зміни роби через `ownerMutation`: запис audit потрапляє в ту саму транзакцію.

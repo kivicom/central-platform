@@ -478,6 +478,35 @@ model Payment {
   @@index([invoiceId])
   @@index([subscriptionId])
   @@index([createdAt])
+  @@index([paidAt])
+}
+
+enum ExpenseCategory {
+  HOSTING
+  DOMAIN
+  SOFTWARE
+  MARKETING
+  SERVICES
+  FEES
+  TAX
+  OTHER
+}
+
+// Незмінна, крім одноразового анулювання (тригер). Персональних даних в описі немає.
+model Expense {
+  id             String          @id @default(uuid())
+  // Календарний день (UTC), як Payment.paidAt.
+  spentOn        DateTime        @db.Date
+  amountMinor    Int
+  currency       String
+  category       ExpenseCategory
+  description    String
+  idempotencyKey String          @unique
+  createdAt      DateTime        @default(now()) @db.Timestamptz(3)
+  voidedAt       DateTime?       @db.Timestamptz(3)
+  voidReason     String?
+
+  @@index([spentOn])
 }
 
 enum NotificationType {

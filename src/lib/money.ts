@@ -25,6 +25,8 @@ export function parseMoney(input: string, code: string): number {
 export function formatMoney(minor: number, code: string): string {
   const scale = digits(code);
   if (!scale) return String(minor);
-  const text = String(minor).padStart(scale + 1, "0");
-  return `${text.slice(0, -scale)}.${text.slice(-scale)}`;
+  // Знак окремо: від'ємним буває грошовий результат.
+  const sign = minor < 0 ? "-" : "";
+  const text = String(Math.abs(minor)).padStart(scale + 1, "0");
+  return `${sign}${text.slice(0, -scale)}.${text.slice(-scale)}`;
 }

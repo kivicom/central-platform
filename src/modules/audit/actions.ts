@@ -43,6 +43,8 @@ export const AUDIT_ACTIONS = [
   "invoice.void",
   "payment.register",
   "payment.reverse",
+  "expense.create",
+  "expense.void",
   "cli.owner_create",
   "cli.mfa_reset",
 ] as const;
