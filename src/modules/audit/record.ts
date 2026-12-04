@@ -5,7 +5,7 @@ import type { AuditAction } from "./actions";
  * Дозволені поля metadata. Все інше відкидається, щоб паролі, токени
  * та коди не потрапили в журнал випадково.
  */
-const METADATA_KEYS = ["changedFields", "reason", "revokedCount", "errorCode", "version"] as const;
+const METADATA_KEYS = ["changedFields", "reason", "revokedCount", "errorCode", "version", "revision", "mode", "graceHours", "hostname"] as const;
 
 type Metadata = Partial<Record<(typeof METADATA_KEYS)[number], string | number | string[]>>;
 

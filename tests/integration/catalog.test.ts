@@ -123,7 +123,7 @@ describe("версії", () => {
 
     // Друга публікація з preview, зробленого до першої.
     expect((await publish(stale.fields)).errors?.[0]).toContain("змінився");
-    expect(await db.feature.count({ where: { key: "staff_seats" } })).toBe(1);
+    expect(await db.feature.count({ where: { key: "staff_seats", product: { slug: "demo-product" } } })).toBe(1);
 
     const retyped = next("1.3.0");
     retyped.features[2] = { key: "staff_seats", type: "boolean", default: false };

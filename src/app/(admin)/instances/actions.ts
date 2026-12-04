@@ -1,0 +1,148 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { formResult, type FormState } from "@/lib/form-state";
+import { confirm, reason, recordStatus } from "@/lib/forms";
+import { ownerMutation, requireOwner } from "@/modules/auth/guards";
+import type { Manifest } from "@/modules/catalog/manifest";
+import { GRACE_HOURS, issueCredential as issue, revokeCredential as revoke } from "@/modules/instances/credentials";
+import { scopeFromForm } from "@/modules/instances/license";
+import * as instances from "@/modules/instances/service";
+
+const refresh = () => revalidatePath("/instances", "layout");
+const target = (id: string) => ({ targetType: "instance", targetId: id });
+
+const creation = z.object({
+  customerId: z.string(),
+  productId: z.string().min(1, "оберіть продукт"),
+  name: z.string().trim().min(1, "обов'язкова назва").max(100),
+});
+
+export async function createInstance(form: FormData): Promise<FormState> {
+  await requireOwner();
+  let id = "";
+  const result = await formResult(async () => {
+    await ownerMutation(creation, Object.fromEntries(form), async ({ data, tx }) => {
+      const created = await instances.createInstance(tx, data);
+      id = created.id;
+      return { action: "instance.create", ...target(id), metadata: { version: created.version } };
+    });
+  });
+  if (result.errors) return result;
+  revalidatePath("/customers", "layout");
+  redirect(`/instances/${id}`);
+}
+
+const config = z.object({ id: z.string(), productVersionId: z.string(), source: z.string() });
+
+export async function updateConfig(form: FormData): Promise<FormState> {
+  await requireOwner();
+  return formResult(async () => {
+    await ownerMutation(config, Object.fromEntries(form), async ({ data, tx }) => {
+      const metadata = await instances.updateConfig(tx, data.id, data);
+      return { action: "instance.config_update", ...target(data.id), metadata };
+    });
+    refresh();
+  });
+}
+
+const license = z.looseObject({ id: z.string(), mode: z.enum(["SUBSCRIPTION", "PERPETUAL"]), reason, confirm });
+
+export async function setLicense(form: FormData): Promise<FormState> {
+  await requireOwner();
+  return formResult(async () => {
+    await ownerMutation(license, Object.fromEntries(form), async ({ data, tx }) => {
+      const { productVersion } = await instances.lockInstance(tx, data.id);
+      const scope = scopeFromForm(productVersion.manifest as Manifest, data);
+      await instances.setLicense(tx, data.id, data.mode, scope);
+      return { action: "license.set", ...target(data.id), metadata: { mode: data.mode, reason: data.reason } };
+    });
+    refresh();
+  });
+}
+
+const issuance = z.object({
+  id: z.string(),
+  graceHours: z.coerce.number().refine((h) => (GRACE_HOURS as readonly number[]).includes(h), "недопустимий період"),
+  reason,
+  confirm,
+});
+
+/** Секрет повертається лише тут, один раз. Не писати його в audit, URL чи логи. */
+export async function issueCredential(form: FormData): Promise<FormState> {
+  await requireOwner();
+  let secret = "";
+  return formResult(async () => {
+    await ownerMutation(issuance, Object.fromEntries(form), async ({ data, tx }) => {
+      await instances.lockInstance(tx, data.id);
+      const { token, rotated } = await issue(tx, data.id, data.graceHours);
+      secret = token;
+      return {
+        action: rotated ? "credential.rotate" : "credential.issue",
+        ...target(data.id),
+        metadata: { reason: data.reason, ...(rotated && { graceHours: data.graceHours }) },
+      };
+    });
+    refresh();
+    return { secret };
+  });
+}
+
+const revocation = z.object({ id: z.string(), credentialId: z.string(), reason, confirm });
+
+export async function revokeCredential(form: FormData): Promise<FormState> {
+  await requireOwner();
+  return formResult(async () => {
+    await ownerMutation(revocation, Object.fromEntries(form), async ({ data, tx }) => {
+      await instances.lockInstance(tx, data.id);
+      await revoke(tx, data.id, data.credentialId);
+      return { action: "credential.revoke", ...target(data.id), metadata: { reason: data.reason } };
+    });
+    refresh();
+  });
+}
+
+const statusChange = z.object({ id: z.string(), status: recordStatus, reason, confirm });
+
+export async function setInstanceStatus(form: FormData): Promise<FormState> {
+  await requireOwner();
+  return formResult(async () => {
+    await ownerMutation(statusChange, Object.fromEntries(form), async ({ data, tx }) => {
+      await instances.setInstanceStatus(tx, data.id, data.status);
+      return {
+        action: data.status === "ARCHIVED" ? "instance.archive" : "instance.restore",
+        ...target(data.id),
+        metadata: { reason: data.reason },
+      };
+    });
+    refresh();
+  });
+}
+
+const domain = z.object({ id: z.string(), hostname: z.string().max(300) });
+
+export async function addDomain(form: FormData): Promise<FormState> {
+  await requireOwner();
+  return formResult(async () => {
+    await ownerMutation(domain, Object.fromEntries(form), async ({ data, tx }) => {
+      const { hostname } = await instances.addDomain(tx, data.id, data.hostname);
+      return { action: "domain.add", ...target(data.id), metadata: { hostname } };
+    });
+    refresh();
+  });
+}
+
+const removal = z.object({ id: z.string(), domainId: z.string() });
+
+export async function removeDomain(form: FormData): Promise<FormState> {
+  await requireOwner();
+  return formResult(async () => {
+    await ownerMutation(removal, Object.fromEntries(form), async ({ data, tx }) => {
+      const { hostname } = await instances.removeDomain(tx, data.id, data.domainId);
+      return { action: "domain.remove", ...target(data.id), metadata: { hostname } };
+    });
+    refresh();
+  });
+}

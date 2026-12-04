@@ -11,4 +11,6 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO central_a
 REVOKE UPDATE, DELETE, TRUNCATE ON "AuditLog" FROM central_app;
 REVOKE UPDATE, DELETE, TRUNCATE ON "ProductVersion", "Feature", "ProductVersionFeature" FROM central_app;
 REVOKE DELETE, TRUNCATE ON "Product" FROM central_app;
+REVOKE DELETE, TRUNCATE ON "Customer", "Instance", "InstanceCredential", "License" FROM central_app;
+REVOKE TRUNCATE ON "Domain" FROM central_app;
 REVOKE ALL ON "_prisma_migrations" FROM central_app;

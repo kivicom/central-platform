@@ -162,6 +162,7 @@ model Product {
   updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
   versions        ProductVersion[]
   features        Feature[]
+  instances       Instance[]
 
   @@index([status, slug])
 }
@@ -178,8 +179,11 @@ model ProductVersion {
   publishedBy String
   product     Product                 @relation(fields: [productId], references: [id])
   features    ProductVersionFeature[]
+  instances   Instance[]
 
   @@unique([productId, version])
+  // Ціль composite FK з Instance: версія завжди належить продукту.
+  @@unique([id, productId])
 }
 
 // Стабільна ідентичність feature key: на неї посилатиметься PlanFeature (CP-04).
@@ -206,4 +210,92 @@ model ProductVersionFeature {
 
   @@id([productVersionId, featureId])
   @@index([featureId])
+}
+
+enum RecordStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+// Контакти представника бізнесу. Даних кінцевих клієнтів продуктів тут немає.
+model Customer {
+  id              String       @id @default(uuid())
+  businessName    String
+  contactName     String?
+  email           String?
+  phone           String?
+  telegram        String?
+  billingCurrency String
+  timezone        String
+  status          RecordStatus @default(ACTIVE)
+  createdAt       DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @db.Timestamptz(3)
+  instances       Instance[]
+
+  @@index([status, businessName])
+}
+
+model Instance {
+  id               String               @id @default(uuid())
+  customerId       String
+  productId        String
+  productVersionId String
+  name             String
+  status           RecordStatus         @default(ACTIVE)
+  publicConfig     Json?
+  configRevision   Int                  @default(0)
+  createdAt        DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime             @updatedAt @db.Timestamptz(3)
+  customer         Customer             @relation(fields: [customerId], references: [id])
+  product          Product              @relation(fields: [productId], references: [id])
+  productVersion   ProductVersion       @relation(fields: [productVersionId, productId], references: [id, productId])
+  credentials      InstanceCredential[]
+  licenses         License[]
+  domains          Domain[]
+
+  @@index([customerId, status])
+  @@index([productId, status])
+}
+
+// Лише SHA-256 від випадкового 256-бітного секрету. expiresAt = null: чинний ключ.
+model InstanceCredential {
+  id         String    @id @default(uuid())
+  instanceId String
+  hash       String    @unique
+  prefix     String
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  expiresAt  DateTime? @db.Timestamptz(3)
+  revokedAt  DateTime? @db.Timestamptz(3)
+  instance   Instance  @relation(fields: [instanceId], references: [id])
+
+  @@index([instanceId])
+}
+
+enum LicenseMode {
+  SUBSCRIPTION
+  PERPETUAL
+}
+
+// Зміна ліцензії = revokedAt на старій і новий рядок.
+model License {
+  id         String      @id @default(uuid())
+  instanceId String
+  mode       LicenseMode
+  scope      Json
+  issuedAt   DateTime    @default(now()) @db.Timestamptz(3)
+  expiresAt  DateTime?   @db.Timestamptz(3)
+  revokedAt  DateTime?   @db.Timestamptz(3)
+  instance   Instance    @relation(fields: [instanceId], references: [id])
+
+  @@index([instanceId])
+}
+
+model Domain {
+  id         String   @id @default(uuid())
+  instanceId String
+  hostname   String   @unique
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  instance   Instance @relation(fields: [instanceId], references: [id])
+
+  @@index([instanceId])
 }

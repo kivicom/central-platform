@@ -1,0 +1,98 @@
+import { Prisma, type LicenseMode, type RecordStatus } from "../../generated/prisma/client";
+import type { Tx } from "../../lib/db";
+import { UserError } from "../../lib/errors";
+import { canonicalJson, type Manifest } from "../catalog/manifest";
+import { lockCustomer } from "../customers/service";
+import { checkConfig, parseConfig } from "./config";
+import { normalizeHostname } from "./hostname";
+import { checkScope, type Scope } from "./license";
+
+/** Блокує активний instance до кінця транзакції: зміни одного instance йдуть по черзі. */
+export async function lockInstance(tx: Tx, id: string) {
+  const { count } = await tx.instance.updateMany({ where: { id, status: "ACTIVE" }, data: { status: "ACTIVE" } });
+  if (!count) throw new UserError("instance не знайдено або він в архіві");
+  return tx.instance.findUniqueOrThrow({
+    where: { id },
+    include: { productVersion: true, licenses: { where: { revokedAt: null } } },
+  });
+}
+
+export async function createInstance(tx: Tx, input: { customerId: string; productId: string; name: string }) {
+  await lockCustomer(tx, input.customerId);
+  const product = await tx.product.findUnique({ where: { id: input.productId } });
+  if (product?.status !== "ACTIVE") throw new UserError("продукт не знайдено або він в архіві");
+  const version = await tx.productVersion.findUniqueOrThrow({
+    where: { productId_version: { productId: product.id, version: product.manifestVersion } },
+  });
+  const instance = await tx.instance.create({ data: { ...input, productVersionId: version.id } });
+  return { id: instance.id, version: version.version };
+}
+
+/** Версія manifest і публічна конфігурація змінюються разом: конфігурація має пройти нову схему. */
+export async function updateConfig(tx: Tx, id: string, input: { productVersionId: string; source: string }) {
+  const instance = await lockInstance(tx, id);
+  const version = await tx.productVersion.findFirst({
+    where: { id: input.productVersionId, productId: instance.productId },
+  });
+  if (!version) throw new UserError("версія не належить продукту");
+  const manifest = version.manifest as Manifest;
+
+  const source = input.source.trim();
+  if (!source && instance.publicConfig !== null) throw new UserError("задану конфігурацію не можна очистити");
+  const config = source ? parseConfig(source) : null;
+  if (config) checkConfig(manifest.publicConfigSchema, config);
+  if (version.id === instance.productVersionId && canonicalJson(config) === canonicalJson(instance.publicConfig)) {
+    throw new UserError("нічого не змінилося");
+  }
+  const license = instance.licenses[0];
+  if (license?.mode === "PERPETUAL") checkScope(manifest, license.scope as Scope);
+
+  const revision = instance.configRevision + 1;
+  await tx.instance.update({
+    where: { id },
+    data: {
+      productVersionId: version.id,
+      publicConfig: (config as Prisma.InputJsonValue | null) ?? Prisma.DbNull,
+      configRevision: revision,
+    },
+  });
+  return { revision, version: version.version };
+}
+
+export async function setLicense(tx: Tx, id: string, mode: LicenseMode, scope: Scope) {
+  const instance = await lockInstance(tx, id);
+  if (mode === "PERPETUAL") checkScope(instance.productVersion.manifest as Manifest, scope);
+  const next = mode === "PERPETUAL" ? scope : {};
+  const current = instance.licenses[0];
+  if (current?.mode === mode && canonicalJson(current.scope) === canonicalJson(next)) {
+    throw new UserError("така ліцензія вже чинна");
+  }
+  await tx.license.updateMany({ where: { instanceId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+  await tx.license.create({ data: { instanceId: id, mode, scope: next } });
+}
+
+export async function setInstanceStatus(tx: Tx, id: string, status: RecordStatus) {
+  const instance = await tx.instance.findUnique({ where: { id } });
+  if (!instance) throw new UserError("instance не знайдено");
+  if (status === "ACTIVE") await lockCustomer(tx, instance.customerId);
+  const { count } = await tx.instance.updateMany({ where: { id, status: { not: status } }, data: { status } });
+  if (!count) throw new UserError("статус уже встановлений");
+  if (status === "ARCHIVED") {
+    await tx.instanceCredential.updateMany({ where: { instanceId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+  }
+}
+
+export async function addDomain(tx: Tx, instanceId: string, input: string) {
+  const hostname = normalizeHostname(input);
+  await lockInstance(tx, instanceId);
+  if (await tx.domain.findUnique({ where: { hostname } })) throw new UserError(`домен ${hostname} уже зайнятий`);
+  const { id } = await tx.domain.create({ data: { instanceId, hostname } });
+  return { id, hostname };
+}
+
+export async function removeDomain(tx: Tx, instanceId: string, domainId: string) {
+  const domain = await tx.domain.findFirst({ where: { id: domainId, instanceId } });
+  if (!domain) throw new UserError("домен не знайдено");
+  await tx.domain.delete({ where: { id: domain.id } });
+  return domain;
+}
