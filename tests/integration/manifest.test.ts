@@ -27,6 +27,35 @@ describe("приклади manifest", () => {
   });
 });
 
+describe("manifest format 2", () => {
+  const cases: [string, Change, RegExp][] = [
+    ["невідомий secret", (m) => (m.components[0].env[1].ref = "NOPE"), /невідомий secret NOPE/],
+    ["зайвий secret", (m) => m.secretRefs.push({ name: "UNUSED", required: true, source: "manual" }), /UNUSED: не використовується/],
+    ["невідомий config key", (m) => (m.components[0].env[2].key = "constructor"), /publicConfigSchema\.properties/],
+    ["database без БД", (m) => Object.assign(m.components[0], { database: "none", migrationHook: "none", backupHook: "none" }), /не має database/],
+    ["міграції не тієї БД", (m) => (m.components[0].database = "mongo"), /потрібна database postgres/],
+    ["невідомий компонент", (m) => (m.components[0].env[3].component = "nope"), /невідомий компонент nope/],
+    ["URL компонента без домену", (m) => (m.components[0].domain = false), /не має домену/],
+    ["довільне значення env", (m) => m.components[0].env.push({ name: "X_Y", from: "literal", value: "1" }), /from/],
+    ["дублікат env", (m) => m.components[0].env.push({ ...m.components[0].env[0] }), /дублікат DATABASE_URL/],
+    ["зарезервоване ім'я", (m) => (m.components[0].name = "postgres"), /зарезервоване/],
+    ["порт поза межами", (m) => (m.components[0].port = 70000), /port/],
+  ];
+  it.each(cases)("%s", (_, change, expected) => {
+    expect(errorsAfter(change)).toMatch(expected);
+  });
+
+  it("format 1 лишається чинним і не приймає полів format 2", () => {
+    const v1 = demo();
+    v1.manifestFormat = 1;
+    delete v1.secretRefs[0].source;
+    for (const c of v1.components) for (const key of ["port", "domain", "database", "env"]) delete c[key];
+    expect(parseManifest(JSON.stringify(v1), prefixes)).toMatchObject({ ok: true });
+    v1.components[0].port = 3000;
+    expect(parseManifest(JSON.stringify(v1), prefixes).ok).toBe(false);
+  });
+});
+
 describe("відхилення", () => {
   const cases: [string, Change, RegExp][] = [
     ["shell-команда", (m) => (m.components[0].command = "rm -rf /"), /command/],

@@ -1,8 +1,8 @@
 {
-  "manifestFormat": 1,
+  "manifestFormat": 2,
   "slug": "beautytech",
   "name": "BeautyTech",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "features": [
     {
       "key": "booking",
@@ -155,41 +155,117 @@
         "type": "string",
         "minLength": 3,
         "maxLength": 3
+      },
+      "masterTelegramId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "adminTelegramIds": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "adminEmail": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
       }
     },
     "required": [
       "businessName",
       "timezone",
-      "currency"
+      "currency",
+      "masterTelegramId",
+      "adminEmail"
     ]
   },
   "secretRefs": [
     {
       "name": "BOT_TOKEN",
-      "required": true
+      "required": true,
+      "source": "manual"
     },
     {
-      "name": "MONGO_URI",
-      "required": true
-    },
-    {
-      "name": "DATABASE_URL",
-      "required": true
+      "name": "ADMIN_PASSWORD",
+      "required": true,
+      "source": "manual"
     },
     {
       "name": "NEXTAUTH_SECRET",
-      "required": true
+      "required": true,
+      "source": "generated"
     },
     {
       "name": "BOOKING_API_KEY",
-      "required": true
+      "required": true,
+      "source": "generated"
+    },
+    {
+      "name": "CLOUDINARY_CLOUD_NAME",
+      "required": false,
+      "source": "manual"
+    },
+    {
+      "name": "CLOUDINARY_API_KEY",
+      "required": false,
+      "source": "manual"
+    },
+    {
+      "name": "CLOUDINARY_API_SECRET",
+      "required": false,
+      "source": "manual"
     }
   ],
   "components": [
     {
       "name": "bot",
       "image": "ghcr.io/kivicom/nail-booking@sha256:0000000000000000000000000000000000000000000000000000000000000000",
-      "healthPath": "/api/health",
+      "healthPath": "/health",
+      "port": 3200,
+      "domain": true,
+      "database": "mongo",
+      "env": [
+        {
+          "name": "BOT_TOKEN",
+          "from": "secret",
+          "ref": "BOT_TOKEN"
+        },
+        {
+          "name": "MONGO_URI",
+          "from": "database"
+        },
+        {
+          "name": "SITE_API_KEY",
+          "from": "secret",
+          "ref": "BOOKING_API_KEY"
+        },
+        {
+          "name": "MASTER_TELEGRAM_ID",
+          "from": "config",
+          "key": "masterTelegramId"
+        },
+        {
+          "name": "ADMIN_TELEGRAM_IDS",
+          "from": "config",
+          "key": "adminTelegramIds"
+        },
+        {
+          "name": "TZ_NAME",
+          "from": "config",
+          "key": "timezone"
+        },
+        {
+          "name": "DOMAIN",
+          "from": "publicHost",
+          "component": "bot"
+        },
+        {
+          "name": "SITE_URL",
+          "from": "internalUrl",
+          "component": "website"
+        }
+      ],
       "resources": {
         "cpuMillis": 500,
         "memoryMb": 512,
@@ -202,6 +278,65 @@
       "name": "website",
       "image": "ghcr.io/kivicom/nail-studio@sha256:0000000000000000000000000000000000000000000000000000000000000000",
       "healthPath": "/api/health",
+      "port": 3000,
+      "domain": true,
+      "database": "postgres",
+      "env": [
+        {
+          "name": "DATABASE_URL",
+          "from": "database"
+        },
+        {
+          "name": "ADMIN_EMAIL",
+          "from": "config",
+          "key": "adminEmail"
+        },
+        {
+          "name": "ADMIN_PASSWORD",
+          "from": "secret",
+          "ref": "ADMIN_PASSWORD"
+        },
+        {
+          "name": "NEXTAUTH_SECRET",
+          "from": "secret",
+          "ref": "NEXTAUTH_SECRET"
+        },
+        {
+          "name": "NEXTAUTH_URL",
+          "from": "publicUrl",
+          "component": "website"
+        },
+        {
+          "name": "NEXT_PUBLIC_SITE_URL",
+          "from": "publicUrl",
+          "component": "website"
+        },
+        {
+          "name": "BOOKING_API_KEY",
+          "from": "secret",
+          "ref": "BOOKING_API_KEY"
+        },
+        {
+          "name": "BOOKING_API_URL",
+          "from": "internalUrl",
+          "component": "bot"
+        },
+        {
+          "name": "CLOUDINARY_CLOUD_NAME",
+          "from": "secret",
+          "ref": "CLOUDINARY_CLOUD_NAME"
+        },
+        {
+          "name": "CLOUDINARY_API_KEY",
+          "from": "secret",
+          "ref": "CLOUDINARY_API_KEY"
+        },
+        {
+          "name": "CLOUDINARY_API_SECRET",
+          "from": "secret",
+          "ref": "CLOUDINARY_API_SECRET"
+        }
+      ],
       "resources": {
         "cpuMillis": 500,
         "memoryMb": 512,

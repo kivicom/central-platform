@@ -10,6 +10,7 @@ import { lockCustomer } from "../customers/service";
 import { checkConfig, parseConfig } from "./config";
 import { normalizeHostname } from "./hostname";
 import { checkScope, type Scope } from "./license";
+import { assertCapacity } from "../servers/service";
 
 /** Блокує активний instance до кінця транзакції: зміни одного instance йдуть по черзі. */
 export async function lockInstance(tx: Tx, id: string) {
@@ -41,6 +42,12 @@ export async function updateConfig(tx: Tx, id: string, input: { productVersionId
   if (!version) throw new UserError("версія не належить продукту");
   const manifest = version.manifest as Manifest;
 
+  const live = await tx.deployment.findFirst({ where: { instanceId: id, status: { not: "ROLLED_BACK" } } });
+  if (live && live.status !== "SUCCEEDED") throw new UserError("триває розгортання: завершіть або відкотіть його");
+  if (live && version.id !== instance.productVersionId) {
+    throw new UserError("версію розгорнутого instance змінити не можна: спершу відкотіть розгортання");
+  }
+
   const source = input.source.trim();
   if (!source && instance.publicConfig !== null) throw new UserError("задану конфігурацію не можна очистити");
   const config = source ? parseConfig(source) : null;
@@ -62,6 +69,7 @@ export async function updateConfig(tx: Tx, id: string, input: { productVersionId
       configRevision: revision,
     },
   });
+  if (instance.serverId) await assertCapacity(tx, instance.serverId);
   return { revision, version: version.version };
 }
 
@@ -101,25 +109,41 @@ export async function setInstanceStatus(tx: Tx, id: string, status: RecordStatus
   if (status === "ACTIVE") await lockCustomer(tx, instance.customerId);
   const { count } = await tx.instance.updateMany({ where: { id, status: { not: status } }, data: { status } });
   if (!count) throw new UserError("статус уже встановлений");
+  if (status === "ACTIVE" && instance.serverId) await assertCapacity(tx, instance.serverId);
   if (status === "ARCHIVED") {
     if (await tx.subscription.count({ where: { ...liveWhere(new Date()), instanceId: id } })) {
       throw new UserError("спершу завершіть підписку");
+    }
+    if (await tx.deployment.count({ where: { instanceId: id, status: { not: "ROLLED_BACK" } } })) {
+      throw new UserError("спершу відкотіть розгортання");
     }
     await tx.instanceCredential.updateMany({ where: { instanceId: id, revokedAt: null }, data: { revokedAt: new Date() } });
   }
 }
 
-export async function addDomain(tx: Tx, instanceId: string, input: string) {
+export async function addDomain(tx: Tx, instanceId: string, input: string, component?: string) {
   const hostname = normalizeHostname(input);
-  await lockInstance(tx, instanceId);
+  const instance = await lockInstance(tx, instanceId);
+  if (component) {
+    const { components } = instance.productVersion.manifest as Manifest;
+    if (!components.some((c) => c.name === component && "domain" in c && c.domain)) {
+      throw new UserError(`компонент ${component} не має домену`);
+    }
+    if (await tx.domain.findFirst({ where: { instanceId, component } })) {
+      throw new UserError(`для ${component} домен уже задано`);
+    }
+  }
   if (await tx.domain.findUnique({ where: { hostname } })) throw new UserError(`домен ${hostname} уже зайнятий`);
-  const { id } = await tx.domain.create({ data: { instanceId, hostname } });
+  const { id } = await tx.domain.create({ data: { instanceId, hostname, component: component || null } });
   return { id, hostname };
 }
 
 export async function removeDomain(tx: Tx, instanceId: string, domainId: string) {
   const domain = await tx.domain.findFirst({ where: { id: domainId, instanceId } });
   if (!domain) throw new UserError("домен не знайдено");
+  if (domain.component && (await tx.deployment.count({ where: { instanceId, status: { not: "ROLLED_BACK" } } }))) {
+    throw new UserError("домен використовує розгортання: спершу відкотіть його");
+  }
   await tx.domain.delete({ where: { id: domain.id } });
   return domain;
 }

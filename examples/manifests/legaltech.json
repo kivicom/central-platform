@@ -1,8 +1,8 @@
 {
-  "manifestFormat": 1,
+  "manifestFormat": 2,
   "slug": "legaltech",
   "name": "LegalTech",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "features": [
     {
       "key": "website",
@@ -132,33 +132,49 @@
         "type": "string",
         "minLength": 1,
         "maxLength": 100
+      },
+      "adminEmail": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "telegramChatId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "telegramAllowedUserIds": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
       }
     },
     "required": [
       "brandName",
-      "timezone"
+      "timezone",
+      "adminEmail"
     ]
   },
   "secretRefs": [
     {
-      "name": "DATABASE_URL",
-      "required": true
-    },
-    {
       "name": "ADMIN_PASSWORD_HASH",
-      "required": true
+      "required": true,
+      "source": "manual"
     },
     {
       "name": "ADMIN_TOTP_SECRET",
-      "required": true
+      "required": true,
+      "source": "manual"
     },
     {
       "name": "TELEGRAM_BOT_TOKEN",
-      "required": true
+      "required": false,
+      "source": "manual"
     },
     {
       "name": "TELEGRAM_WEBHOOK_SECRET",
-      "required": true
+      "required": false,
+      "source": "generated"
     }
   ],
   "components": [
@@ -166,6 +182,55 @@
       "name": "web",
       "image": "ghcr.io/kivicom/legaltech@sha256:0000000000000000000000000000000000000000000000000000000000000000",
       "healthPath": "/api/health",
+      "port": 3000,
+      "domain": true,
+      "database": "postgres",
+      "env": [
+        {
+          "name": "DATABASE_URL",
+          "from": "database"
+        },
+        {
+          "name": "ADMIN_EMAIL",
+          "from": "config",
+          "key": "adminEmail"
+        },
+        {
+          "name": "ADMIN_PASSWORD_HASH",
+          "from": "secret",
+          "ref": "ADMIN_PASSWORD_HASH"
+        },
+        {
+          "name": "ADMIN_TOTP_SECRET",
+          "from": "secret",
+          "ref": "ADMIN_TOTP_SECRET"
+        },
+        {
+          "name": "TELEGRAM_BOT_TOKEN",
+          "from": "secret",
+          "ref": "TELEGRAM_BOT_TOKEN"
+        },
+        {
+          "name": "TELEGRAM_WEBHOOK_SECRET",
+          "from": "secret",
+          "ref": "TELEGRAM_WEBHOOK_SECRET"
+        },
+        {
+          "name": "TELEGRAM_CHAT_ID",
+          "from": "config",
+          "key": "telegramChatId"
+        },
+        {
+          "name": "TELEGRAM_ALLOWED_USER_IDS",
+          "from": "config",
+          "key": "telegramAllowedUserIds"
+        },
+        {
+          "name": "SITE_URL",
+          "from": "publicUrl",
+          "component": "web"
+        }
+      ],
       "resources": {
         "cpuMillis": 500,
         "memoryMb": 512,
