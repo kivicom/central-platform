@@ -248,6 +248,7 @@ model Instance {
   productVersionId String
   name             String
   status           RecordStatus         @default(ACTIVE)
+  serverId         String?
   publicConfig     Json?
   configRevision   Int                  @default(0)
   createdAt        DateTime             @default(now()) @db.Timestamptz(3)
@@ -262,9 +263,12 @@ model Instance {
   entitlementState EntitlementState?
   heartbeat        InstanceHeartbeat?
   events           InstanceEvent[]
+  server           Server?              @relation(fields: [serverId], references: [id])
+  deployments      Deployment[]
 
   @@index([customerId, status])
   @@index([productId, status])
+  @@index([serverId])
 }
 
 // Лише SHA-256 від випадкового 256-бітного секрету. expiresAt = null: чинний ключ.
@@ -304,9 +308,12 @@ model Domain {
   id         String   @id @default(uuid())
   instanceId String
   hostname   String   @unique
+  // Компонент manifest, який обслуговує домен.
+  component  String?
   createdAt  DateTime @default(now()) @db.Timestamptz(3)
   instance   Instance @relation(fields: [instanceId], references: [id])
 
+  @@unique([instanceId, component])
   @@index([instanceId])
 }
 
@@ -558,4 +565,58 @@ model InstanceEvent {
   instance    Instance @relation(fields: [instanceId], references: [id])
 
   @@id([instanceId, eventId])
+}
+
+// Ємність — те, що віддано instances, а не весь сервер.
+model Server {
+  id          String       @id @default(uuid())
+  name        String       @unique
+  status      RecordStatus @default(ACTIVE)
+  cpuMillis   Int
+  memoryMb    Int
+  diskMb      Int
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @db.Timestamptz(3)
+  instances   Instance[]
+  deployments Deployment[]
+}
+
+enum DeploymentStatus {
+  IN_PROGRESS
+  FAILED
+  SUCCEEDED
+  ROLLED_BACK
+}
+
+// Облік ручного розгортання. Один не відкочений на instance (partial unique index).
+model Deployment {
+  id               String            @id @default(uuid())
+  instanceId       String
+  serverId         String
+  productVersionId String
+  configRevision   Int
+  status           DeploymentStatus  @default(IN_PROGRESS)
+  completedSteps   Int               @default(0)
+  createdAt        DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime          @updatedAt @db.Timestamptz(3)
+  instance         Instance          @relation(fields: [instanceId], references: [id])
+  server           Server            @relation(fields: [serverId], references: [id])
+  events           DeploymentEvent[]
+
+  @@index([instanceId, createdAt])
+  @@index([serverId])
+}
+
+// Append-only (тригер).
+model DeploymentEvent {
+  seq          Int        @id @default(autoincrement())
+  deploymentId String
+  // Крок із src/modules/deployments/steps.ts або "rollback".
+  step         String
+  ok           Boolean
+  note         String?
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  deployment   Deployment @relation(fields: [deploymentId], references: [id])
+
+  @@index([deploymentId])
 }

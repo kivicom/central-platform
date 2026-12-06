@@ -21,5 +21,7 @@ REVOKE UPDATE, DELETE, TRUNCATE ON "SubscriptionTerm", "Notification" FROM centr
 REVOKE DELETE, TRUNCATE ON "EntitlementState", "InstanceHeartbeat" FROM central_app;
 REVOKE UPDATE, DELETE, TRUNCATE ON "InstanceEvent" FROM central_app;
 REVOKE DELETE, TRUNCATE ON "Expense" FROM central_app;
+REVOKE DELETE, TRUNCATE ON "Server", "Deployment" FROM central_app;
+REVOKE UPDATE, DELETE, TRUNCATE ON "DeploymentEvent" FROM central_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO central_app;
 REVOKE ALL ON "_prisma_migrations" FROM central_app;

@@ -16,6 +16,7 @@ export function Nav() {
       <Link href="/plans">Тарифи</Link>
       <Link href="/customers">Заказчики</Link>
       <Link href="/instances">Instances</Link>
+      <Link href="/servers">Сервери</Link>
       <Link href="/subscriptions">Підписки</Link>
       <Link href="/invoices">Рахунки</Link>
       <Link href="/payments">Платежі</Link>

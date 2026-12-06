@@ -9,6 +9,7 @@ import { findInstance } from "@/modules/instances/query";
 import { ActionForm, Confirmation } from "../../action-form";
 import { Nav } from "../../nav";
 import * as actions from "../actions";
+import { DeploymentSection } from "./deployment";
 
 export default async function InstancePage({ params }: PageProps<"/instances/[id]">) {
   await requireOwner();
@@ -162,7 +163,7 @@ export default async function InstancePage({ params }: PageProps<"/instances/[id
           <ActionForm key={d.id} action={actions.removeDomain} submit="Видалити">
             {hidden}
             <input type="hidden" name="domainId" value={d.id} />
-            <code>{d.hostname}</code>
+            <code>{d.hostname}</code>{d.component && ` → ${d.component}`}
           </ActionForm>
         ))}
         {!archived && (
@@ -172,8 +173,19 @@ export default async function InstancePage({ params }: PageProps<"/instances/[id
               Hostname
               <input name="hostname" required maxLength={300} />
             </label>
+            {manifest.manifestFormat === 2 && (
+              <label>
+                Компонент
+                <select name="component">
+                  <option value="">Без прив&apos;язки</option>
+                  {manifest.components.filter((c) => c.domain).map((c) => <option key={c.name}>{c.name}</option>)}
+                </select>
+              </label>
+            )}
           </ActionForm>
         )}
+
+        {!archived && <DeploymentSection instanceId={id} serverId={instance.serverId} date={date} />}
 
         <h2>{archived ? "Відновити з архіву" : "Архівувати"}</h2>
         {!archived && <p>Архів відкликає всі ключі.</p>}
