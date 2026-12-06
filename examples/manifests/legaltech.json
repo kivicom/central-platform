@@ -180,7 +180,7 @@
   "components": [
     {
       "name": "web",
-      "image": "ghcr.io/kivicom/legaltech@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "image": "ghcr.io/kivicom/legaltech@sha256:2f67c8db36d3eb27e617a9842d5335a9719da5a1036a74d664246b5821dd3d5c",
       "healthPath": "/api/health",
       "port": 3000,
       "domain": true,
