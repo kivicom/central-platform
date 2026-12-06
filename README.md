@@ -1,6 +1,6 @@
 # Central Platform
 
-Control plane для BeautyTech, LegalTech та наступних продуктів. Реалізовано CP-01 (каркас і авторизація), CP-02 (каталог продуктів) CP-03 (заказчики й instances) CP-04 (редактор тарифів), CP-05 (підписки та ручні оплати) та CP-06 (API і SDK) та CP-07 (dashboard і витрати); CP-08 (ручний provisioning) у роботі.
+Control plane для BeautyTech, LegalTech та наступних продуктів. Реалізовано CP-01 (каркас і авторизація), CP-02 (каталог продуктів) CP-03 (заказчики й instances) CP-04 (редактор тарифів), CP-05 (підписки та ручні оплати) та CP-06 (API і SDK) та CP-07 (dashboard і витрати); CP-08 (ручний provisioning) на перевірці.
 
 ## Локальний запуск
 Потрібні Node 24 (`nvm use`) і Docker.
