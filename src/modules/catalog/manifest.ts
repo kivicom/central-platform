@@ -52,6 +52,9 @@ const envSource = z.discriminatedUnion("from", [
   z.strictObject({ name: envName, from: z.literal("database") }),
   // internalUrl — всередині мережі instance; publicUrl і publicHost — за доменом компонента.
   z.strictObject({ name: envName, from: z.enum(["internalUrl", "publicUrl", "publicHost"]), component: componentName }),
+  // Підключення instance до цього Central (SDK): id instance, адреса Central і публічні ключі підпису entitlements.
+  // Значення підставляє Central під час збирання bundle; ключі — з його власного ключа підпису, не з мережі.
+  z.strictObject({ name: envName, from: z.literal("central"), value: z.enum(["instanceId", "baseUrl", "publicKeys"]) }),
 ]);
 
 const component = z.strictObject({
@@ -139,6 +142,8 @@ function runtimeErrors(manifest: RunnableManifest, unique: (label: string, value
         if (!Object.hasOwn(properties, e.key)) errors.push(`${where}: ${e.key} немає в publicConfigSchema.properties`);
       } else if (e.from === "database") {
         if (c.database === "none") errors.push(`${where}: компонент не має database`);
+      } else if (e.from === "central") {
+        // Нічого перевіряти: значення дає сам Central.
       } else {
         const target = components.get(e.component);
         if (!target) errors.push(`${where}: невідомий компонент ${e.component}`);

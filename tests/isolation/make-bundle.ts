@@ -7,6 +7,9 @@ import { buildBundle } from "../../src/modules/deployments/bundle";
 const [instanceId, letter, botImage, siteImage, directory] = process.argv.slice(2) as [string, string, string, string, string];
 const manifest = JSON.parse(readFileSync("examples/manifests/beautytech.json", "utf8"));
 for (const c of manifest.components) c.image = c.name === "bot" ? botImage : siteImage;
+// BT-02 перевіряє ізоляцію без Central: підключення до Central (BT-03) прибираємо.
+for (const c of manifest.components) c.env = c.env.filter((e: { from: string; ref?: string }) => e.from !== "central" && e.ref !== "CENTRAL_CREDENTIAL");
+manifest.secretRefs = manifest.secretRefs.filter((s: { name: string }) => s.name !== "CENTRAL_CREDENTIAL");
 const parsed = parseManifest(JSON.stringify(manifest), ["localhost:5055/"]);
 if (!parsed.ok) throw new Error(parsed.errors.join("; "));
 

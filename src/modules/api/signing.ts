@@ -1,4 +1,4 @@
-import { createPrivateKey, sign, type KeyObject } from "node:crypto";
+import { createPrivateKey, createPublicKey, sign, type KeyObject } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { env } from "../../lib/env";
 
@@ -20,6 +20,12 @@ export function signingKey() {
   }
   if (key.asymmetricKeyType !== "ed25519") throw new SigningUnavailable("потрібен ключ Ed25519");
   return (cached = { key, kid });
+}
+
+/** Публічний ключ для SDK у форматі env instance: `kid=<base64 SPKI DER>`. Кидає SigningUnavailable. */
+export function publicKeyEntry(): string {
+  const { key, kid } = signingKey();
+  return `${kid}=${createPublicKey(key).export({ type: "spki", format: "der" }).toString("base64")}`;
 }
 
 /** JWS compact, EdDSA. */

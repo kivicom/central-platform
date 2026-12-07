@@ -1,9 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { db } from "@/lib/db";
+import { appOrigin } from "@/lib/env";
 import { UserError } from "@/lib/errors";
 import { tar } from "@/lib/tar";
 import { requireOwner } from "@/modules/auth/guards";
+import { publicKeyEntry, SigningUnavailable } from "@/modules/api/signing";
 import type { Manifest } from "@/modules/catalog/manifest";
 import { buildBundle, projectName } from "@/modules/deployments/bundle";
 
@@ -19,12 +21,19 @@ export async function GET(_: Request, { params }: RouteContext<"/instances/[id]/
   });
   if (!instance) return new Response("Спершу почніть розгортання", { status: 404 });
   const domains = await db.domain.findMany({ where: { instanceId: id } });
+  let publicKeys: string | null = null;
+  try {
+    publicKeys = publicKeyEntry();
+  } catch (error) {
+    if (!(error instanceof SigningUnavailable)) throw error;
+  }
   try {
     const files = buildBundle({
       instanceId: id,
       manifest: instance.productVersion.manifest as Manifest,
       publicConfig: (instance.publicConfig ?? {}) as Record<string, unknown>,
       domains,
+      ...(publicKeys && { central: { baseUrl: appOrigin, publicKeys } }),
     });
     files.push(
       { name: "provision.sh", content: await asset("provision.sh"), mode: 0o755 },

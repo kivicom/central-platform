@@ -45,7 +45,7 @@ Staging ще не розгортався: хостинг не обраний.
 - Приклади: `examples/manifests/`. **Image digest у них — заглушки з нулів**, ресурси, health path і схеми конфігурації орієнтовні. Перед реальним підключенням заміни.
 - `ALLOWED_IMAGE_PREFIXES` (env): дозволені префікси образів, кожен із `/` на кінці. Порожній список відхиляє всі образи.
 - Опубліковану версію змінити не можна, продукт не видаляється, лише архівується.
-- **`manifestFormat: 2`** потрібен для розгортання: у компонента є `port`, `domain`, `database` (`none`/`postgres`/`mongo`) та `env`; у secret — `source` (`generated`/`manual`). Джерела `env`: `secret`, `config`, `database`, `internalUrl`, `publicUrl`, `publicHost`. Format 1 приймається, але не розгортатиметься.
+- **`manifestFormat: 2`** потрібен для розгортання: у компонента є `port`, `domain`, `database` (`none`/`postgres`/`mongo`) та `env`; у secret — `source` (`generated`/`manual`). Джерела `env`: `secret`, `config`, `database`, `internalUrl`, `publicUrl`, `publicHost`, `central` (`value`: `instanceId`, `baseUrl` = origin `BETTER_AUTH_URL`, `publicKeys` = `kid=<base64 SPKI DER>` з ключа підпису `ENTITLEMENT_SIGNING_*`; без ключа підпису bundle такого manifest не видається). Format 1 приймається, але не розгортатиметься.
 
 ## Заказчики та instances
 `/customers/new` → сторінка заказчика → «Додати instance». Instance фіксує поточну версію manifest продукту.

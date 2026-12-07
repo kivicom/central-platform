@@ -8,6 +8,8 @@ export type BundleInput = {
   manifest: Manifest;
   publicConfig: Record<string, unknown>;
   domains: { hostname: string; component: string | null }[];
+  /** Для env "from": "central". publicKeys — `kid=<base64 SPKI DER>` через кому. Без ключа підпису — undefined. */
+  central?: { baseUrl: string; publicKeys: string };
 };
 
 type Component = RunnableManifest["components"][number];
@@ -77,7 +79,7 @@ function databaseService(c: Component) {
   };
 }
 
-export function buildBundle({ instanceId, manifest, publicConfig, domains }: BundleInput): TarFile[] {
+export function buildBundle({ instanceId, manifest, publicConfig, domains, central }: BundleInput): TarFile[] {
   if (manifest.manifestFormat !== 2) throw new UserError("версію manifest формату 1 розгорнути не можна");
   const project = projectName(instanceId);
   const secrets = new Map(manifest.secretRefs.map((s) => [s.name, s]));
@@ -109,6 +111,12 @@ export function buildBundle({ instanceId, manifest, publicConfig, domains }: Bun
             return [[e.name, `https://${hostname(e.component)}`]];
           case "publicHost":
             return [[e.name, hostname(e.component)]];
+          case "central": {
+            if (e.value === "instanceId") return [[e.name, instanceId]];
+            // Без ключа підпису instance не зможе перевірити entitlements: краще не видати bundle, ніж видати непрацездатний.
+            if (!central) throw new UserError("налаштуйте ключ підпису entitlements (ENTITLEMENT_SIGNING_*): manifest підключає instance до Central");
+            return [[e.name, literal(e.value === "baseUrl" ? central.baseUrl : central.publicKeys)]];
+          }
         }
       }),
     );

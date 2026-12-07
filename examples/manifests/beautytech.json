@@ -2,7 +2,7 @@
   "manifestFormat": 2,
   "slug": "beautytech",
   "name": "BeautyTech",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "features": [
     {
       "key": "booking",
@@ -239,6 +239,12 @@
       "name": "CLOUDINARY_API_SECRET",
       "required": false,
       "source": "manual"
+    },
+    {
+      "name": "CENTRAL_CREDENTIAL",
+      "required": true,
+      "source": "manual",
+      "description": "Ключ instance (cpk_...), випущений у Central на сторінці instance"
     }
   ],
   "components": [
@@ -298,6 +304,26 @@
           "name": "CURRENCY_SYMBOL",
           "from": "config",
           "key": "currencySymbol"
+        },
+        {
+          "name": "CENTRAL_BASE_URL",
+          "from": "central",
+          "value": "baseUrl"
+        },
+        {
+          "name": "CENTRAL_INSTANCE_ID",
+          "from": "central",
+          "value": "instanceId"
+        },
+        {
+          "name": "CENTRAL_CREDENTIAL",
+          "from": "secret",
+          "ref": "CENTRAL_CREDENTIAL"
+        },
+        {
+          "name": "CENTRAL_PUBLIC_KEYS",
+          "from": "central",
+          "value": "publicKeys"
         }
       ],
       "resources": {

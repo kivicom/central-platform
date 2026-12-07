@@ -7,11 +7,13 @@ import { tar } from "../../src/lib/tar";
 import { parseManifest } from "../../src/modules/catalog/manifest";
 import { buildBundle } from "../../src/modules/deployments/bundle";
 
-function bundle(name: string, publicConfig: Record<string, unknown>) {
+const CENTRAL = { baseUrl: "https://central.example.test", publicKeys: "k1=MCowBQYDK2VwAyEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" };
+
+function bundle(name: string, publicConfig: Record<string, unknown>, central: { baseUrl: string; publicKeys: string } | null = CENTRAL) {
   const parsed = parseManifest(readFileSync(`examples/manifests/${name}.json`, "utf8"), ["ghcr.io/kivicom/"]);
   if (!parsed.ok) throw new Error(parsed.errors.join("; "));
   const domains = parsed.manifest.components.map((c) => ({ component: c.name, hostname: `${c.name}.example.test` }));
-  const files = buildBundle({ instanceId: "11111111-2222-3333-4444-555555555555", manifest: parsed.manifest, publicConfig, domains });
+  const files = buildBundle({ instanceId: "11111111-2222-3333-4444-555555555555", manifest: parsed.manifest, publicConfig, domains, central: central ?? undefined });
   const get = (file: string) => files.find((f) => f.name === file)!.content;
   return { compose: JSON.parse(get("compose.yaml")), caddy: get("site.caddy"), meta: get("bundle.env"), get };
 }
@@ -49,9 +51,22 @@ describe("bundle", () => {
     // Необов'язкова відсутня конфігурація не потрапляє в env.
     expect(compose.services.bot.environment).not.toHaveProperty("ADMIN_TELEGRAM_IDS");
     expect(meta).toContain('GENERATED="DB_PASSWORD_BOT DB_ROOT_PASSWORD_BOT DB_PASSWORD_WEBSITE DB_ROOT_PASSWORD_WEBSITE BOOKING_API_KEY NEXTAUTH_SECRET"');
-    expect(meta).toContain('MANUAL_REQUIRED="BOT_TOKEN ADMIN_PASSWORD"');
+    expect(meta).toContain('MANUAL_REQUIRED="BOT_TOKEN CENTRAL_CREDENTIAL ADMIN_PASSWORD"');
     expect(meta).toContain('MIGRATE="website"');
     expect(caddy).toContain("reverse_proxy i-111111112222-website:3000");
+  });
+
+  it("бот підключений до цього Central: id instance, адреса й ключ від Central, credential лише посиланням (BT-03)", () => {
+    expect(compose.services.bot.environment).toMatchObject({
+      CENTRAL_BASE_URL: "https://central.example.test",
+      CENTRAL_INSTANCE_ID: "11111111-2222-3333-4444-555555555555",
+      CENTRAL_CREDENTIAL: "${CENTRAL_CREDENTIAL-}",
+      CENTRAL_PUBLIC_KEYS: CENTRAL.publicKeys,
+    });
+    expect(compose.services.website.environment).not.toHaveProperty("CENTRAL_CREDENTIAL");
+    // Без ключа підпису bundle не видається: instance не зміг би перевірити жодного snapshot.
+    expect(() => bundle("beautytech", { businessName: "A", timezone: "Europe/Kyiv", currency: "UAH", masterTelegramId: "1", adminEmail: "a@example.test" }, null))
+      .toThrow(/ключ підпису/);
   });
 
   it("застосунок ходить у БД не адміністратором: пароль адміна окремий, app створює init-скрипт (BT-02)", () => {
