@@ -2,7 +2,7 @@
   "manifestFormat": 2,
   "slug": "beautytech",
   "name": "BeautyTech",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "features": [
     {
       "key": "booking",
@@ -170,6 +170,26 @@
         "type": "string",
         "minLength": 1,
         "maxLength": 100
+      },
+      "sitePhone": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 50
+      },
+      "siteEmail": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "siteAddress": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "currencySymbol": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 6
       }
     },
     "required": [
@@ -177,7 +197,11 @@
       "timezone",
       "currency",
       "masterTelegramId",
-      "adminEmail"
+      "adminEmail",
+      "sitePhone",
+      "siteEmail",
+      "siteAddress",
+      "currencySymbol"
     ]
   },
   "secretRefs": [
@@ -264,6 +288,16 @@
           "name": "SITE_URL",
           "from": "internalUrl",
           "component": "website"
+        },
+        {
+          "name": "BRAND_NAME",
+          "from": "config",
+          "key": "businessName"
+        },
+        {
+          "name": "CURRENCY_SYMBOL",
+          "from": "config",
+          "key": "currencySymbol"
         }
       ],
       "resources": {
@@ -335,6 +369,26 @@
           "name": "CLOUDINARY_API_SECRET",
           "from": "secret",
           "ref": "CLOUDINARY_API_SECRET"
+        },
+        {
+          "name": "SITE_NAME",
+          "from": "config",
+          "key": "businessName"
+        },
+        {
+          "name": "SITE_PHONE",
+          "from": "config",
+          "key": "sitePhone"
+        },
+        {
+          "name": "SITE_EMAIL",
+          "from": "config",
+          "key": "siteEmail"
+        },
+        {
+          "name": "SITE_ADDRESS",
+          "from": "config",
+          "key": "siteAddress"
         }
       ],
       "resources": {
