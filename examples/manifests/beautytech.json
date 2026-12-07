@@ -244,7 +244,7 @@
   "components": [
     {
       "name": "bot",
-      "image": "ghcr.io/kivicom/nail-booking@sha256:945867bfa611dcc28c5ced27c3922d3e68f1648e5ef48c10423df300374fde54",
+      "image": "ghcr.io/kivicom/nail-booking@sha256:9888314f63ba84b789b3869fa402abca1578204784f277661c2909dc3eb040ac",
       "healthPath": "/health",
       "port": 3200,
       "domain": true,
@@ -310,7 +310,7 @@
     },
     {
       "name": "website",
-      "image": "ghcr.io/kivicom/nail-studio@sha256:e7a615d779408c03810b8e05797830080686e01ab49cce8181d3aa8e712a94be",
+      "image": "ghcr.io/kivicom/nail-studio@sha256:81b181757f5f38c682471b8a9301ad2c415b0a630a1f5119548aded0320cac16",
       "healthPath": "/api/health",
       "port": 3000,
       "domain": true,
