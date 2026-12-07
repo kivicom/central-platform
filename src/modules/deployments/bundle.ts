@@ -16,7 +16,25 @@ export const projectName = (instanceId: string) => `i-${instanceId.replaceAll("-
 
 // Compose підставляє $VAR навіть у literal-значення.
 const literal = (value: string) => value.replaceAll("$", () => "$$");
-const passwordVar = (component: string) => `DB_PASSWORD_${component.toUpperCase().replaceAll("-", "_")}`;
+const envName = (component: string) => component.toUpperCase().replaceAll("-", "_");
+// Пароль користувача застосунку (app) і окремий пароль адміністратора БД, який застосунок не отримує.
+const passwordVar = (component: string) => `DB_PASSWORD_${envName(component)}`;
+const rootPasswordVar = (component: string) => `DB_ROOT_PASSWORD_${envName(component)}`;
+const initFile = (c: Component) => `db-init-${c.name}.${c.database === "mongo" ? "js" : "sql"}`;
+
+// Виконуються лише при першому старті на порожньому volume. Користувач app не адміністратор:
+// Mongo — readWrite лише на базу app (у admin, щоб не міняти authSource), Postgres — власник бази app без superuser.
+const MONGO_INIT = `db.getSiblingDB("admin").createUser({
+  user: "app",
+  pwd: process.env.APP_PASSWORD,
+  roles: [{ role: "readWrite", db: "app" }],
+});
+`;
+// .sql, а не .sh: entrypoint завжди віддає його psql і не залежить від прав файлу на сервері.
+const POSTGRES_INIT = `\\getenv pw APP_PASSWORD
+CREATE ROLE app LOGIN PASSWORD :'pw';
+CREATE DATABASE app OWNER app;
+`;
 const dbService = (component: string) => `${component}-db`;
 const logging = { driver: "json-file", options: { "max-size": "10m", "max-file": "3" } };
 
@@ -29,17 +47,19 @@ function databaseService(c: Component) {
   const kind = c.database as keyof typeof DATABASES;
   const { image, cpuMillis, memoryMb } = DATABASES[kind];
   const password = `\${${passwordVar(c.name)}-}`;
+  const rootPassword = `\${${rootPasswordVar(c.name)}-}`;
+  const init = `./${initFile(c)}:/docker-entrypoint-initdb.d/${initFile(c)}:ro`;
   const specific =
     kind === "postgres"
       ? {
-          environment: { POSTGRES_USER: "app", POSTGRES_DB: "app", POSTGRES_PASSWORD: password },
-          volumes: [`${c.name}-data:/var/lib/postgresql/data`],
+          environment: { POSTGRES_USER: "postgres", POSTGRES_PASSWORD: rootPassword, APP_PASSWORD: password },
+          volumes: [`${c.name}-data:/var/lib/postgresql/data`, init],
           test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "app", "-d", "app"],
         }
       : {
           command: ["--wiredTigerCacheSizeGB", "0.25"],
-          environment: { MONGO_INITDB_ROOT_USERNAME: "app", MONGO_INITDB_ROOT_PASSWORD: password },
-          volumes: [`${c.name}-data:/data/db`],
+          environment: { MONGO_INITDB_ROOT_USERNAME: "root", MONGO_INITDB_ROOT_PASSWORD: rootPassword, APP_PASSWORD: password },
+          volumes: [`${c.name}-data:/data/db`, init],
           test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"],
         };
   const { test, ...settings } = specific;
@@ -136,7 +156,7 @@ export function buildBundle({ instanceId, manifest, publicConfig, domains }: Bun
   // Усі значення нижче перевірені при публікації manifest і додаванні домену: літери, цифри, . _ - /
   const meta = [
     `PROJECT=${project}`,
-    `GENERATED=${list([...withDb.map((c) => passwordVar(c.name)), ...used.filter((s) => s.source === "generated").map((s) => s.name)])}`,
+    `GENERATED=${list([...withDb.flatMap((c) => [passwordVar(c.name), rootPasswordVar(c.name)]), ...used.filter((s) => s.source === "generated").map((s) => s.name)])}`,
     `MANUAL_REQUIRED=${list(used.filter((s) => s.source === "manual" && s.required).map((s) => s.name))}`,
     `MANUAL_OPTIONAL=${list(used.filter((s) => s.source === "manual" && !s.required).map((s) => s.name))}`,
     `COMPONENTS=${list(manifest.components.map((c) => c.name))}`,
@@ -151,5 +171,6 @@ export function buildBundle({ instanceId, manifest, publicConfig, domains }: Bun
     { name: "compose.yaml", content: `${compose}\n` },
     { name: "site.caddy", content: caddy },
     { name: "bundle.env", content: meta },
+    ...withDb.map((c) => ({ name: initFile(c), content: c.database === "mongo" ? MONGO_INIT : POSTGRES_INIT })),
   ];
 }

@@ -101,6 +101,9 @@ pg() { docker exec -e PGPASSWORD="$2" "$1-website-db-1" sh -c 'psql -h "$(hostna
 pg $B "$(secret b DB_PASSWORD_WEBSITE)" >/dev/null || fail "власний пароль Postgres B не діє"
 must_fail pg $B "$(secret a DB_PASSWORD_WEBSITE)"
 pass "пароль БД A не відкриває Mongo і Postgres B"
+must_fail mongo $A "$(secret a DB_PASSWORD_BOT)" "db.adminCommand({getCmdLineOpts: 1}).ok"
+expect "$(pg $A "$(secret a DB_PASSWORD_WEBSITE)" "select rolsuper::text from pg_roles where rolname = current_user")" false "superuser Postgres"
+pass "користувач app не адміністратор ні в Mongo, ні в Postgres"
 
 echo "### ключ сайт↔бот"
 key_a=$(secret a BOOKING_API_KEY)

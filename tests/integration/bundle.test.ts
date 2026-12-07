@@ -13,11 +13,11 @@ function bundle(name: string, publicConfig: Record<string, unknown>) {
   const domains = parsed.manifest.components.map((c) => ({ component: c.name, hostname: `${c.name}.example.test` }));
   const files = buildBundle({ instanceId: "11111111-2222-3333-4444-555555555555", manifest: parsed.manifest, publicConfig, domains });
   const get = (file: string) => files.find((f) => f.name === file)!.content;
-  return { compose: JSON.parse(get("compose.yaml")), caddy: get("site.caddy"), meta: get("bundle.env") };
+  return { compose: JSON.parse(get("compose.yaml")), caddy: get("site.caddy"), meta: get("bundle.env"), get };
 }
 
 describe("bundle", () => {
-  const { compose, caddy, meta } = bundle("beautytech", {
+  const { compose, caddy, meta, get } = bundle("beautytech", {
     businessName: "A",
     timezone: "Europe/Kyiv",
     currency: "UAH",
@@ -48,10 +48,28 @@ describe("bundle", () => {
     expect(compose.services.website.environment.ADMIN_EMAIL).toBe("a$$HOME@example.test");
     // Необов'язкова відсутня конфігурація не потрапляє в env.
     expect(compose.services.bot.environment).not.toHaveProperty("ADMIN_TELEGRAM_IDS");
-    expect(meta).toContain('GENERATED="DB_PASSWORD_BOT DB_PASSWORD_WEBSITE BOOKING_API_KEY NEXTAUTH_SECRET"');
+    expect(meta).toContain('GENERATED="DB_PASSWORD_BOT DB_ROOT_PASSWORD_BOT DB_PASSWORD_WEBSITE DB_ROOT_PASSWORD_WEBSITE BOOKING_API_KEY NEXTAUTH_SECRET"');
     expect(meta).toContain('MANUAL_REQUIRED="BOT_TOKEN ADMIN_PASSWORD"');
     expect(meta).toContain('MIGRATE="website"');
     expect(caddy).toContain("reverse_proxy i-111111112222-website:3000");
+  });
+
+  it("застосунок ходить у БД не адміністратором: пароль адміна окремий, app створює init-скрипт (BT-02)", () => {
+    expect(compose.services["bot-db"].environment).toEqual({
+      MONGO_INITDB_ROOT_USERNAME: "root",
+      MONGO_INITDB_ROOT_PASSWORD: "${DB_ROOT_PASSWORD_BOT-}",
+      APP_PASSWORD: "${DB_PASSWORD_BOT-}",
+    });
+    expect(compose.services["website-db"].environment).toEqual({
+      POSTGRES_USER: "postgres",
+      POSTGRES_PASSWORD: "${DB_ROOT_PASSWORD_WEBSITE-}",
+      APP_PASSWORD: "${DB_PASSWORD_WEBSITE-}",
+    });
+    expect(compose.services["bot-db"].volumes).toContain("./db-init-bot.js:/docker-entrypoint-initdb.d/db-init-bot.js:ro");
+    expect(get("db-init-bot.js")).toContain('roles: [{ role: "readWrite", db: "app" }]');
+    expect(get("db-init-website.sql")).toContain("CREATE DATABASE app OWNER app;");
+    // Пароль адміна БД не потрапляє в застосунки.
+    expect(JSON.stringify([compose.services.bot, compose.services.website])).not.toContain("DB_ROOT_PASSWORD");
   });
 
   it("tar читається системною утилітою і зберігає права", () => {
