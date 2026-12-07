@@ -57,14 +57,15 @@ describe("bundle", () => {
     expect(caddy).toContain("reverse_proxy i-111111112222-website:3000");
   });
 
-  it("бот підключений до цього Central: id instance, адреса й ключ від Central, credential лише посиланням (BT-03)", () => {
-    expect(compose.services.bot.environment).toMatchObject({
-      CENTRAL_BASE_URL: "https://central.example.test",
-      CENTRAL_INSTANCE_ID: "11111111-2222-3333-4444-555555555555",
-      CENTRAL_CREDENTIAL: "${CENTRAL_CREDENTIAL-}",
-      CENTRAL_PUBLIC_KEYS: CENTRAL.publicKeys,
-    });
-    expect(compose.services.website.environment).not.toHaveProperty("CENTRAL_CREDENTIAL");
+  it("бот і сайт підключені до цього Central: id instance, адреса й ключ від Central, credential лише посиланням (BT-03)", () => {
+    for (const service of [compose.services.bot, compose.services.website]) {
+      expect(service.environment).toMatchObject({
+        CENTRAL_BASE_URL: "https://central.example.test",
+        CENTRAL_INSTANCE_ID: "11111111-2222-3333-4444-555555555555",
+        CENTRAL_CREDENTIAL: "${CENTRAL_CREDENTIAL-}",
+        CENTRAL_PUBLIC_KEYS: CENTRAL.publicKeys,
+      });
+    }
     // Без ключа підпису bundle не видається: instance не зміг би перевірити жодного snapshot.
     expect(() => bundle("beautytech", { businessName: "A", timezone: "Europe/Kyiv", currency: "UAH", masterTelegramId: "1", adminEmail: "a@example.test" }, null))
       .toThrow(/ключ підпису/);

@@ -256,7 +256,7 @@
       "name": "CENTRAL_CREDENTIAL",
       "required": true,
       "source": "manual",
-      "description": "Ключ instance (cpk_...), випущений у Central на сторінці instance"
+      "description": "Ключ instance (cpk_...), випущений у Central на сторінці instance (бот і сайт)"
     }
   ],
   "components": [
@@ -437,6 +437,26 @@
           "name": "SITE_ADDRESS",
           "from": "config",
           "key": "siteAddress"
+        },
+        {
+          "name": "CENTRAL_BASE_URL",
+          "from": "central",
+          "value": "baseUrl"
+        },
+        {
+          "name": "CENTRAL_INSTANCE_ID",
+          "from": "central",
+          "value": "instanceId"
+        },
+        {
+          "name": "CENTRAL_CREDENTIAL",
+          "from": "secret",
+          "ref": "CENTRAL_CREDENTIAL"
+        },
+        {
+          "name": "CENTRAL_PUBLIC_KEYS",
+          "from": "central",
+          "value": "publicKeys"
         }
       ],
       "resources": {
