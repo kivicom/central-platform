@@ -170,6 +170,8 @@ export function buildBundle({ instanceId, manifest, publicConfig, domains, centr
     `COMPONENTS=${list(manifest.components.map((c) => c.name))}`,
     `DB_SERVICES=${list(withDb.map((c) => dbService(c.name)))}`,
     `MIGRATE=${list(manifest.components.filter((c) => c.migrationHook === "prisma-migrate-deploy").map((c) => c.name))}`,
+    // Бази для provision.sh backup/restore (BT-11): компонент:вид. backupHook "none" — компонент не резервується.
+    `BACKUPS=${list(withDb.filter((c) => c.backupHook !== "none").map((c) => `${c.name}:${c.database}`))}`,
     `SMOKE_URLS=${list(published.map((c) => `https://${hostname(c.name)}${c.healthPath}`))}`,
     `DISK_MB=${manifest.components.reduce((sum, c) => sum + c.resources.diskMb + (c.database === "none" ? 0 : DATABASES[c.database].diskMb), 0)}`,
     "",

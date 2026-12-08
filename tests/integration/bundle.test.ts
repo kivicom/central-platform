@@ -53,6 +53,7 @@ describe("bundle", () => {
     expect(meta).toContain('GENERATED="DB_PASSWORD_BOT DB_ROOT_PASSWORD_BOT DB_PASSWORD_WEBSITE DB_ROOT_PASSWORD_WEBSITE BOOKING_API_KEY NEXTAUTH_SECRET"');
     expect(meta).toContain('MANUAL_REQUIRED="BOT_TOKEN CENTRAL_CREDENTIAL ADMIN_PASSWORD"');
     expect(meta).toContain('MIGRATE="website"');
+    expect(meta).toContain('BACKUPS="bot:mongo website:postgres"');
     expect(caddy).toContain("reverse_proxy i-111111112222-website:3000");
   });
 
@@ -85,6 +86,16 @@ describe("bundle", () => {
     expect(get("db-init-website.sql")).toContain("CREATE DATABASE app OWNER app;");
     // Пароль адміна БД не потрапляє в застосунки.
     expect(JSON.stringify([compose.services.bot, compose.services.website])).not.toContain("DB_ROOT_PASSWORD");
+  });
+
+  it("BACKUPS для provision.sh backup/restore: лише бази з backupHook (BT-11)", () => {
+    const raw = JSON.parse(readFileSync("examples/manifests/beautytech.json", "utf8"));
+    raw.components.find((c: { name: string }) => c.name === "bot").backupHook = "none";
+    const parsed = parseManifest(JSON.stringify(raw), ["ghcr.io/kivicom/"]);
+    if (!parsed.ok) throw new Error(parsed.errors.join("; "));
+    const domains = parsed.manifest.components.map((c) => ({ component: c.name, hostname: `${c.name}.example.test` }));
+    const files = buildBundle({ instanceId: "11111111-2222-3333-4444-555555555555", manifest: parsed.manifest, publicConfig: {}, domains, central: CENTRAL });
+    expect(files.find((f) => f.name === "bundle.env")!.content).toContain('BACKUPS="website:postgres"');
   });
 
   it("tar читається системною утилітою і зберігає права", () => {
