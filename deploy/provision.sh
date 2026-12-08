@@ -136,10 +136,12 @@ rollback() {
 BACKUP_ROOT="${BACKUP_DIR:-backups}"
 CIPHER=(-aes-256-cbc -pbkdf2 -iter 200000)
 # Відкриті (розшифровані) дані живуть лише в тимчасових каталогах і прибираються за будь-якого виходу, як і недороблена копія.
-TMP_DIRS="" PARTIAL="" RESTART=""
+TMP_DIRS="" PARTIAL="" RESTART="" ARCHIVE_IN=""
 on_exit() {
   local d
   for d in $TMP_DIRS; do rm -rf -- "$d"; done
+  # Копія архіву всередині контейнера БД (restore): не лишати її після збою.
+  if [ -n "$ARCHIVE_IN" ]; then compose exec -T "$ARCHIVE_IN" rm -f /tmp/restore.archive.gz </dev/null >/dev/null 2>&1 || true; fi
   if [ -n "$PARTIAL" ]; then rm -rf -- "$PARTIAL"; fi
   if [ -n "$RESTART" ]; then compose start $RESTART >/dev/null || true; fi
 }
@@ -316,11 +318,13 @@ restore() {
     echo "-- $component ($kind)"
     if [ "$kind" = mongo ]; then
       mongo_eval "$component" 'admin.getSiblingDB("app").dropDatabase();' >/dev/null
+      ARCHIVE_IN="$component-db"
       compose cp "$work/$file" "$component-db:/tmp/restore.archive.gz" >/dev/null 2>&1
       # Копія старого екземпляра має іншу назву бази ("from"): колекції переносяться в app.
       mongo_tool "$component" mongorestore --archive=/tmp/restore.archive.gz --gzip --nsInclude="$from.*" --nsFrom="$from.*" --nsTo='app.*' </dev/null ||
         die "mongorestore $component не вдався; стан до відновлення: $safety"
       compose exec -T "$component-db" rm -f /tmp/restore.archive.gz </dev/null
+      ARCHIVE_IN=""
     else
       psql_root "$component" -c 'drop schema public cascade' -c 'create schema public authorization app' </dev/null >/dev/null
       # Об'єкти належать користувачу app (як після міграцій), а не адміністратору.
@@ -351,6 +355,8 @@ restore_config() {
   umask 077
   mkdir -p "$target"
   tar -xf "$TMP/config.tar" -C "$target"
+  # tar від root відновлює права з архіву: секрети лише власнику.
+  chmod -R go-rwx "$target"
   echo "конфігурацію розпаковано в $target (secrets.env там відкритим текстом, права 600)"
 }
 

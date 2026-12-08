@@ -37,6 +37,7 @@ BACKUP_PASSPHRASE=... ./provision.sh restore-config <копія> <новий к�
   поточного стану (`<проєкт>-pre-restore-<час>`), зупиняє застосунки, замінює бази, звіряє кількості з `counts.txt`
   (розбіжність — застосунки не стартують), запускає міграції й застосунки. Відкат відновлення: `restore` страхувальної копії.
   Секрети instance при цьому не змінюються: у staging копія іншого instance працює зі своїми паролями.
+- `backup` перезапускає лише ті застосунки, що працювали: якщо їх зупинено заздалегідь (`docker compose --env-file secrets.env stop bot website`, напр. перед rollback міграції), вони лишаються зупиненими.
 - Відновлення в staging: окремий instance з **іншим** токеном бота (два процеси з одним токеном заважають один одному).
 - Показники бізнес-рівня (баланси, журнал грошей) перевіряє продукт: для BeautyTech
   `docker compose --env-file secrets.env exec -T bot node src/scripts/checksums.js --compare - < before.json`.

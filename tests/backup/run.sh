@@ -234,7 +234,7 @@ EOF
 echo "BOT_TOKEN=$(token legacy)" >"$work/legacy/.env"
 L=http://127.0.0.1:13211
 legacy() { (cd "$work/legacy" && docker compose -f docker-compose.prod.yml "$@"); }
-migrate() { (cd "$work/legacy" && APP_DIR="$work/legacy" BACKUP_PASSPHRASE=$PASS ops/migrate.sh "$@"); }
+migrate() { (cd "$work/legacy" && APP_DIR="$work/legacy" BACKUP_PASSPHRASE=$PASS CONFIRM_ROLLBACK=yes ops/migrate.sh "$@"); }
 lsums() { legacy run --rm --no-deps -T app node src/scripts/checksums.js "$@"; }
 legacy up -d >/dev/null
 for _ in $(seq 60); do curl -fs "$L/health" >/dev/null 2>&1 && break; sleep 1; done
@@ -261,8 +261,11 @@ pass "міграція: дані старої бази nail-booking віднов
 echo "### після перемикання: нові записи в instance, потім rollback на старий екземпляр без втрат"
 cnew=$(api c -X POST -d '{"name":"After switch client"}' https://bot.c.bt02.test/api/clients | json 'v._id')
 api c -X POST -d "{\"amount\":400,\"clientId\":\"$cnew\"}" https://bot.c.bt02.test/api/vouchers >/dev/null
-sums c >"$work/c-after.json"
+# Rollback Б (docs/MIGRATION.md): застосунки instance зупиняються до копії, backup їх не перезапускає.
+ic c stop bot website >/dev/null 2>&1
+ic c run --rm --no-deps -T bot node src/scripts/checksums.js >"$work/c-after.json"
 prov c ./provision.sh backup >/dev/null
+ic c ps --status running --services | grep -qx bot && fail "backup перезапустив зупинений бот"
 c_copy=$(ls -d "$work/c/backups/$C-2"* | sort | tail -1)
 "$work/c/provision.sh" rollback >/dev/null
 ic c ps --status running --services | grep -qx bot && fail "новий бот не зупинено"
@@ -271,7 +274,7 @@ grep -q 'counts match the copy: OK' "$work/rollback.log" || fail "rollback бе�
 for _ in $(seq 60); do curl -fs "$L/health" >/dev/null 2>&1 && break; sleep 1; done
 legacy exec -T app node src/scripts/checksums.js --compare - <"$work/c-after.json" || fail "старий екземпляр після rollback не = instance"
 api legacy "$L/api/clients" | grep -q 'After switch client' || fail "клієнта, створеного після перемикання, немає"
-ls "$work/legacy/backups/"pre-rollback-*.archive.gz >/dev/null || fail "немає страхувальної копії замороженої бази"
+ls "$work/legacy/backups/"pre-rollback-*.archive.gz.enc >/dev/null || fail "немає страхувальної копії замороженої бази"
 pass "rollback: старий екземпляр працює з даними instance, включно з записами після перемикання; заморожена база збережена"
 
 echo "### простий rollback (без копії): старий екземпляр на замороженій базі"
