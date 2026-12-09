@@ -88,6 +88,15 @@ describe("bundle", () => {
     expect(JSON.stringify([compose.services.bot, compose.services.website])).not.toContain("DB_ROOT_PASSWORD");
   });
 
+  it("профессия и ссылка поддержки доходят до бота; без них env не задаётся, неизвестная профессия отклоняется (BT-12)", () => {
+    expect(compose.services.bot.environment).not.toHaveProperty("PROFESSION");
+    expect(compose.services.bot.environment).not.toHaveProperty("SUPPORT_URL");
+    const barber = bundle("beautytech", { businessName: "A", timezone: "Europe/Kyiv", currency: "UAH", masterTelegramId: "1", adminEmail: "a@example.test", sitePhone: "1", siteEmail: "a@example.test", siteAddress: "x", currencySymbol: "€", profession: "barber", supportUrl: "https://t.me/help" });
+    expect(barber.compose.services.bot.environment).toMatchObject({ PROFESSION: "barber", SUPPORT_URL: "https://t.me/help" });
+    const raw = JSON.parse(readFileSync("examples/manifests/beautytech.json", "utf8"));
+    expect(raw.publicConfigSchema.properties.profession.enum).toContain("barber");
+  });
+
   it("BACKUPS для provision.sh backup/restore: лише бази з backupHook (BT-11)", () => {
     const raw = JSON.parse(readFileSync("examples/manifests/beautytech.json", "utf8"));
     raw.components.find((c: { name: string }) => c.name === "bot").backupHook = "none";
