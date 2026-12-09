@@ -2,7 +2,7 @@
   "manifestFormat": 2,
   "slug": "beautytech",
   "name": "BeautyTech",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "features": [
     {
       "key": "booking",
@@ -268,7 +268,7 @@
   "components": [
     {
       "name": "bot",
-      "image": "ghcr.io/kivicom/nail-booking@sha256:ed8122f425d7159e0e68e930bab8d3dcb57ab64305421d4274762c336e612723",
+      "image": "ghcr.io/kivicom/nail-booking@sha256:d8ceacd8fa4172816a3a28c5ea6e45a4c24a8d9a7c13f4a100dc607006ff5515",
       "healthPath": "/health",
       "port": 3200,
       "domain": true,
@@ -364,7 +364,7 @@
     },
     {
       "name": "website",
-      "image": "ghcr.io/kivicom/nail-studio@sha256:81b181757f5f38c682471b8a9301ad2c415b0a630a1f5119548aded0320cac16",
+      "image": "ghcr.io/kivicom/nail-studio@sha256:5825ec657ec434fc1878bd127c94d8e76a3c2d8772ad2bbc1c58ec543e4d555c",
       "healthPath": "/api/health",
       "port": 3000,
       "domain": true,
