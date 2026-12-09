@@ -135,6 +135,12 @@
       "key": "seo",
       "type": "boolean",
       "default": false
+    },
+    {
+      "key": "multi_master",
+      "type": "boolean",
+      "default": false,
+      "dependencies": ["booking"]
     }
   ],
   "publicConfigSchema": {
