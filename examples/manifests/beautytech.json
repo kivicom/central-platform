@@ -262,7 +262,7 @@
   "components": [
     {
       "name": "bot",
-      "image": "ghcr.io/kivicom/nail-booking@sha256:e27f0d1c47a0ac1a192c4dc277b1e4c5ca3c8ba684ae582a514cfdcfaf2e976d",
+      "image": "ghcr.io/kivicom/nail-booking@sha256:ed8122f425d7159e0e68e930bab8d3dcb57ab64305421d4274762c336e612723",
       "healthPath": "/health",
       "port": 3200,
       "domain": true,
