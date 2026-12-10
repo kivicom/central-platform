@@ -50,7 +50,7 @@ describe("bundle", () => {
     expect(compose.services.website.environment.ADMIN_EMAIL).toBe("a$$HOME@example.test");
     // Необов'язкова відсутня конфігурація не потрапляє в env.
     expect(compose.services.bot.environment).not.toHaveProperty("ADMIN_TELEGRAM_IDS");
-    expect(meta).toContain('GENERATED="DB_PASSWORD_BOT DB_ROOT_PASSWORD_BOT DB_PASSWORD_WEBSITE DB_ROOT_PASSWORD_WEBSITE BOOKING_API_KEY NEXTAUTH_SECRET"');
+    expect(meta).toContain('GENERATED="DB_PASSWORD_BOT DB_ROOT_PASSWORD_BOT DB_PASSWORD_WEBSITE DB_ROOT_PASSWORD_WEBSITE BOOKING_API_KEY SETTINGS_ENCRYPTION_KEY NEXTAUTH_SECRET"');
     expect(meta).toContain('MANUAL_REQUIRED="BOT_TOKEN CENTRAL_CREDENTIAL ADMIN_PASSWORD"');
     expect(meta).toContain('MIGRATE="website"');
     expect(meta).toContain('BACKUPS="bot:mongo website:postgres"');
