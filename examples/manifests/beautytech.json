@@ -2,7 +2,7 @@
   "manifestFormat": 2,
   "slug": "beautytech",
   "name": "BeautyTech",
-  "version": "1.5.3",
+  "version": "1.5.4",
   "features": [
     {
       "key": "booking",
@@ -244,6 +244,11 @@
       "source": "generated"
     },
     {
+      "name": "SETTINGS_ENCRYPTION_KEY",
+      "required": true,
+      "source": "generated"
+    },
+    {
       "name": "CLOUDINARY_CLOUD_NAME",
       "required": false,
       "source": "manual"
@@ -268,7 +273,7 @@
   "components": [
     {
       "name": "bot",
-      "image": "ghcr.io/kivicom/nail-booking@sha256:b6257a21fc7aa3ca2073d5035689e0f6bae59f9783c0889032d3a26cb0aacd65",
+      "image": "ghcr.io/kivicom/nail-booking@sha256:3db74db7eebf6647dc6362dfdba492ab478fe76c401c952e5f26bdd8775a9ac6",
       "healthPath": "/health",
       "port": 3200,
       "domain": true,
@@ -287,6 +292,11 @@
           "name": "SITE_API_KEY",
           "from": "secret",
           "ref": "BOOKING_API_KEY"
+        },
+        {
+          "name": "SETTINGS_ENCRYPTION_KEY",
+          "from": "secret",
+          "ref": "SETTINGS_ENCRYPTION_KEY"
         },
         {
           "name": "MASTER_TELEGRAM_ID",
@@ -364,7 +374,7 @@
     },
     {
       "name": "website",
-      "image": "ghcr.io/kivicom/nail-studio@sha256:fbd9ac2b8904243ed55fea6a29fe9acb542a6a45280d614ca458ea38eb52d275",
+      "image": "ghcr.io/kivicom/nail-studio@sha256:3edf68a862d1a207726b47f4324910259307149d37a3bdae71b337a0ea8d6c75",
       "healthPath": "/api/health",
       "port": 3000,
       "domain": true,
