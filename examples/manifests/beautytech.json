@@ -410,6 +410,16 @@
           "component": "bot"
         },
         {
+          "name": "TELEGRAM_BOT_TOKEN",
+          "from": "secret",
+          "ref": "BOT_TOKEN"
+        },
+        {
+          "name": "TELEGRAM_CHAT_ID",
+          "from": "config",
+          "key": "masterTelegramId"
+        },
+        {
           "name": "CLOUDINARY_CLOUD_NAME",
           "from": "secret",
           "ref": "CLOUDINARY_CLOUD_NAME"
