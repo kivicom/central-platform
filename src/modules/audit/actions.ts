@@ -55,6 +55,7 @@ export const AUDIT_ACTIONS = [
   "expense.void",
   "cli.owner_create",
   "cli.mfa_reset",
+  "cli.password_reset",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

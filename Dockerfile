@@ -11,7 +11,7 @@ RUN DATABASE_URL=postgresql://build:build@localhost:5432/build \
     BETTER_AUTH_URL=http://localhost:3000 \
     npm run build
 
-# Міграції та CLI (create-owner, reset-mfa): docker build --target tools
+# Міграції та CLI (create-owner, reset-mfa, reset-owner-password): docker build --target tools
 FROM build AS tools
 CMD ["npx", "prisma", "migrate", "deploy"]
 

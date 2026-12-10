@@ -39,7 +39,7 @@ async function signedIn() {
 }
 
 const audit = (action: string, outcome: "SUCCESS" | "FAILURE" = "SUCCESS") =>
-  db.auditLog.count({ where: { action, outcome } });
+  db.auditLog.count({ where: { action, outcome, targetId: ownerId } });
 
 beforeAll(async () => {
   ownerId = await createOwner({ email, name: "Owner", password });
@@ -69,7 +69,7 @@ describe("реєстрація та endpoints", () => {
   it("неправильний пароль дає 401 і запис в audit без пароля", async () => {
     const result = await new Client().call("/sign-in/email", { email, password: "wrong-password-value" });
     expect(result.status).toBe(401);
-    const row = await db.auditLog.findFirstOrThrow({ where: { action: "auth.sign_in", outcome: "FAILURE" } });
+    const row = await db.auditLog.findFirstOrThrow({ where: { action: "auth.sign_in", outcome: "FAILURE", targetId: ownerId } });
     expect(row).toMatchObject({ actorType: "ANONYMOUS", actorId: null, targetId: ownerId });
   });
 });

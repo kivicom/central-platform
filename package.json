@@ -43,6 +43,7 @@
     "db:migrate": "prisma migrate deploy",
     "notifications:run": "tsx --env-file-if-exists=.env scripts/run-notifications.ts",
     "owner:create": "tsx --env-file=.env scripts/create-owner.ts",
-    "owner:reset-mfa": "tsx --env-file=.env scripts/reset-mfa.ts"
+    "owner:reset-mfa": "tsx --env-file=.env scripts/reset-mfa.ts",
+    "owner:reset-password": "tsx --env-file=.env scripts/reset-owner-password.ts"
   }
 }
