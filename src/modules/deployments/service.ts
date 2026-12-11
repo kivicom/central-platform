@@ -1,8 +1,8 @@
 import type { Tx } from "../../lib/db";
 import { UserError } from "../../lib/errors";
-import type { Manifest } from "../catalog/manifest";
-import { checkConfig } from "../instances/config";
-import { lockInstance } from "../instances/service";
+import { compareVersions, type Manifest } from "../catalog/manifest";
+import { checkConfig, parseConfig } from "../instances/config";
+import { lockInstance, updateConfig } from "../instances/service";
 import { assertCapacity } from "../servers/service";
 import { STEPS, type Step } from "./steps";
 
@@ -67,4 +67,57 @@ export async function rollbackDeployment(tx: Tx, instanceId: string, id: string,
   await lockDeployment(tx, instanceId, id);
   await tx.deployment.update({ where: { id }, data: { status: "ROLLED_BACK" } });
   await tx.deploymentEvent.create({ data: { deploymentId: id, step: "rollback", ok: true, note: reason } });
+}
+
+/**
+ * Облік оновлення розгорнутого instance до іншої версії manifest (BT-17).
+ * Central лише готує bundle і веде облік: команди на сервері виконує оператор.
+ * Відкат на старішу версію — та сама операція з явним підтвердженням downgrade.
+ */
+export async function upgradeInstance(
+  tx: Tx,
+  instanceId: string,
+  input: { productVersionId: string; reason: string; allowDowngrade: boolean; source?: string },
+) {
+  const instance = await lockInstance(tx, instanceId);
+  const live = await liveDeployment(tx, instanceId);
+  if (!live) throw new UserError("розгортання немає: версію instance змінюють звичайним редагуванням");
+  if (live.status !== "SUCCEEDED") throw new UserError("оновлювати можна лише успішне розгортання: завершіть або відкотіть його");
+  if (input.productVersionId === instance.productVersionId) throw new UserError("instance уже на цій версії");
+
+  const target = await tx.productVersion.findFirst({ where: { id: input.productVersionId, productId: instance.productId } });
+  if (!target) throw new UserError("версія не належить продукту");
+  const targetManifest = target.manifest as Manifest;
+  if (targetManifest.manifestFormat !== 2) throw new UserError("версію manifest формату 1 розгорнути не можна");
+
+  const from = instance.productVersion.version;
+  const downgrade = compareVersions(target.version, from) < 0;
+  if (downgrade && !input.allowDowngrade) {
+    throw new UserError(`${target.version} старіша за поточну ${from}: підтвердіть відкат версії`);
+  }
+
+  const domains = await tx.domain.findMany({ where: { instanceId } });
+  const missing = targetManifest.components.filter((c) => c.domain && !domains.some((d) => d.component === c.name));
+  if (missing.length) throw new UserError(`у новій версії потрібен домен для: ${missing.map((c) => c.name).join(", ")}`);
+
+  const source = input.source?.trim();
+  const config = source ? parseConfig(source) : instance.publicConfig ?? {};
+  checkConfig(targetManifest.publicConfigSchema, config);
+
+  // Версія і конфігурація міняються однією операцією зі спільними перевірками (ліцензія, підписка, ємність).
+  const { revision } = await updateConfig(tx, instanceId, {
+    productVersionId: target.id,
+    source: source || JSON.stringify(instance.publicConfig ?? {}),
+    forceUpgrade: true,
+  });
+  await tx.deployment.update({ where: { id: live.id }, data: { productVersionId: target.id, configRevision: revision } });
+  await tx.deploymentEvent.create({
+    data: {
+      deploymentId: live.id,
+      step: downgrade ? "downgrade" : "upgrade",
+      ok: true,
+      note: `${from} → ${target.version}: ${input.reason}`.slice(0, 200),
+    },
+  });
+  return { from, to: target.version, downgrade, revision };
 }

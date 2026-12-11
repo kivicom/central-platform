@@ -34,7 +34,7 @@ export async function createInstance(tx: Tx, input: { customerId: string; produc
 }
 
 /** Версія manifest і публічна конфігурація змінюються разом: конфігурація має пройти нову схему. */
-export async function updateConfig(tx: Tx, id: string, input: { productVersionId: string; source: string }) {
+export async function updateConfig(tx: Tx, id: string, input: { productVersionId: string; source: string; forceUpgrade?: boolean }) {
   const instance = await lockInstance(tx, id);
   const version = await tx.productVersion.findFirst({
     where: { id: input.productVersionId, productId: instance.productId },
@@ -44,7 +44,7 @@ export async function updateConfig(tx: Tx, id: string, input: { productVersionId
 
   const live = await tx.deployment.findFirst({ where: { instanceId: id, status: { not: "ROLLED_BACK" } } });
   if (live && live.status !== "SUCCEEDED") throw new UserError("триває розгортання: завершіть або відкотіть його");
-  if (live && version.id !== instance.productVersionId) {
+  if (live && version.id !== instance.productVersionId && !input.forceUpgrade) {
     throw new UserError("версію розгорнутого instance змінити не можна: спершу відкотіть розгортання");
   }
 

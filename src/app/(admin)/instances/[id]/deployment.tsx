@@ -16,6 +16,9 @@ export async function DeploymentSection({ instanceId, serverId, date }: Props) {
     take: 50,
   });
   const next = live ? STEPS[live.completedSteps] : undefined;
+  const current = live
+    ? await db.productVersion.findUnique({ where: { id: live.productVersionId }, include: { product: { include: { versions: true } } } })
+    : null;
   const hidden = <input type="hidden" name="id" value={instanceId} />;
 
   return (
@@ -50,6 +53,28 @@ export async function DeploymentSection({ instanceId, serverId, date }: Props) {
                 <input name="note" maxLength={200} />
               </label>
             </ActionForm>
+          )}
+          {live.status === "SUCCEEDED" && current && (
+            <details>
+              <summary>Оновити до іншої версії (зараз {current.version})</summary>
+              <p>Central лише веде облік і готує новий bundle. Потім виконайте на сервері файли з посилання вище; нові секрети згенеруються самі, наявні не змінюються.</p>
+              <ActionForm key={`upgrade-${live.productVersionId}`} action={actions.upgradeInstance} submit="Записати оновлення">
+                {hidden}
+                <label>
+                  Версія
+                  <select name="productVersionId" defaultValue="">
+                    <option value="" disabled>Оберіть</option>
+                    {current.product.versions
+                      .filter((v) => v.id !== current.id)
+                      .map((v) => <option key={v.id} value={v.id}>{v.version}</option>)}
+                  </select>
+                </label>
+                <label>
+                  <input type="checkbox" name="allowDowngrade" /> Це відкат на старішу версію
+                </label>
+                <Confirmation />
+              </ActionForm>
+            </details>
           )}
           <details>
             <summary>Відкотити</summary>

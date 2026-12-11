@@ -36,6 +36,8 @@ export const AUDIT_ACTIONS = [
   "deployment.start",
   "deployment.step",
   "deployment.rollback",
+  "deployment.upgrade",
+  "deployment.downgrade",
   "plan.create",
   "plan.draft_save",
   "plan.draft_discard",

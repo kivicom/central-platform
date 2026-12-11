@@ -207,3 +207,26 @@ export async function rollbackDeployment(form: FormData): Promise<FormState> {
     refresh();
   });
 }
+
+const upgrade = z.object({
+  id: z.string(),
+  productVersionId: z.string().min(1, "оберіть версію"),
+  allowDowngrade: z.preprocess((v) => v === "on", z.boolean()),
+  reason,
+  confirm,
+});
+
+export async function upgradeInstance(form: FormData): Promise<FormState> {
+  await requireOwner();
+  return formResult(async () => {
+    await ownerMutation(upgrade, Object.fromEntries(form), async ({ data, tx }) => {
+      const result = await deployments.upgradeInstance(tx, data.id, data);
+      return {
+        action: result.downgrade ? "deployment.downgrade" : "deployment.upgrade",
+        ...target(data.id),
+        metadata: { from: result.from, to: result.to, revision: result.revision, reason: data.reason },
+      };
+    });
+    refresh();
+  });
+}
