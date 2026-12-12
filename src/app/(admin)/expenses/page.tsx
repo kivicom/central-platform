@@ -7,7 +7,6 @@ import { requireOwner } from "@/modules/auth/guards";
 import { listExpenses } from "@/modules/expenses/query";
 import { CATEGORIES } from "@/modules/expenses/service";
 import { ActionForm, Confirmation } from "../action-form";
-import { Nav } from "../nav";
 import { Pager } from "../pager";
 import { createExpense, voidExpense } from "./actions";
 
@@ -27,7 +26,6 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
 
   return (
     <>
-      <Nav />
       <main>
         <h1>Витрати</h1>
 

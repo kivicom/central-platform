@@ -3,11 +3,20 @@ import { z } from "zod";
 import { formatMoney } from "@/lib/money";
 import { monthOf, monthParam } from "@/lib/month";
 import { requireOwner } from "@/modules/auth/guards";
+import { attention } from "@/modules/dashboard/attention";
 import { summary, type Totals } from "@/modules/dashboard/summary";
-import { STATES } from "@/modules/subscriptions/state";
-import { Nav } from "../nav";
+import { STATES, type State } from "@/modules/subscriptions/state";
 
 const params = z.object({ month: monthParam });
+
+const STATE_LABELS: Record<State, string> = {
+  PENDING: "Очікують оплати",
+  TRIAL: "Пробний період",
+  ACTIVE: "Активні",
+  PAST_DUE: "Прострочені",
+  SUSPENDED: "Призупинені",
+  CANCELED: "Скасовані",
+};
 
 type Column = [title: string, value: (t: Totals) => number];
 const NOW_COLUMNS: Column[] = [
@@ -51,33 +60,64 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const now = new Date();
   const month = params.parse(await searchParams).month ?? monthOf(now);
   const { counts, currencies, overdueInvoices, overdueUninvoiced } = await summary(month, now);
+  const tasks = await attention(now);
+  if (overdueInvoices) {
+    tasks.unshift({ key: "invoices", level: "urgent", text: `Прострочених рахунків: ${overdueInvoices}`, action: "До рахунків", href: "/invoices" });
+  }
+  if (overdueUninvoiced) {
+    tasks.unshift({ key: "uninvoiced", level: "urgent", text: `Прострочених підписок без рахунку: ${overdueUninvoiced}`, action: "До підписок", href: "/subscriptions" });
+  }
   const rowsWith = (columns: Column[]) => currencies.filter((row) => columns.some(([, value]) => value(row) !== 0));
 
   return (
-    <>
-      <Nav />
-      <main>
-        <h1>Огляд</h1>
-        <p>Вітаю, {user.name}. Суми в різних валютах не складаються й не конвертуються.</p>
+    <main>
+      <h1>Огляд</h1>
+      <p>Вітаю, {user.name}.</p>
 
-        <h2>Зараз</h2>
-        <p><strong>Активні підписки: {counts.ACTIVE}</strong></p>
-        <p>
+      <section className="card">
+        <h2>Потребує уваги{tasks.length > 0 && `: ${tasks.length}`}</h2>
+        {tasks.length === 0 ? (
+          <p>Нічого термінового.</p>
+        ) : (
+          <ul className="checklist">
+            {tasks.map((task) => (
+              <li key={task.key} className={task.level === "urgent" ? "urgent" : undefined}>
+                <span className="mark" aria-hidden="true">{task.level === "urgent" ? "!" : "•"}</span>
+                <div>{task.text}</div>
+                <Link className="button" href={task.href}>{task.action}</Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="card">
+        <h2>Підписки зараз</h2>
+        <div className="tiles">
           {STATES.map((state) => (
-            <span key={state}>
-              <Link href={`/subscriptions?state=${state}`}>{state}: {counts[state]}</Link>{" "}
-            </span>
+            <Link key={state} href={`/subscriptions?state=${state}`}>
+              <strong>{counts[state]}</strong>
+              <span>{STATE_LABELS[state]}</span>
+            </Link>
           ))}
-        </p>
-        <p>Прострочених рахунків: {overdueInvoices}. Прострочених підписок без рахунку: {overdueUninvoiced}.</p>
-        <MoneyTable rows={rowsWith(NOW_COLUMNS)} columns={NOW_COLUMNS} />
-        <p>
-          MRR — місячна ціна чинних умов підписок ACTIVE і PAST_DUE. Прострочка — PAST_DUE і SUSPENDED після оплаченого
-          періоду.
-        </p>
+        </div>
+      </section>
 
-        <h2>За місяць {month} (UTC)</h2>
-        <form action="/dashboard">
+      <section className="card">
+        <h2>Регулярний дохід</h2>
+        <MoneyTable rows={rowsWith(NOW_COLUMNS)} columns={NOW_COLUMNS} />
+        <details>
+          <summary>Як це рахується</summary>
+          <p>
+            MRR — місячна ціна чинних умов підписок ACTIVE і PAST_DUE. Прострочка — PAST_DUE і SUSPENDED після оплаченого
+            періоду. Суми в різних валютах не складаються й не конвертуються.
+          </p>
+        </details>
+      </section>
+
+      <section className="card">
+        <h2>Гроші за місяць {month} (UTC)</h2>
+        <form action="/dashboard" className="row">
           <label>
             Місяць
             <input name="month" type="month" defaultValue={month} />
@@ -89,7 +129,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           <Link href="/payments">Платежі</Link> без сторнованих за датою оплати, <Link href={`/expenses?month=${month}`}>витрати</Link>{" "}
           без анульованих. Продажі perpetual-ліцензій не враховані. Це не бухгалтерський прибуток.
         </p>
-      </main>
-    </>
+      </section>
+    </main>
   );
 }

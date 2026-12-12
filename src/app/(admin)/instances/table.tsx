@@ -6,7 +6,7 @@ export function InstanceTable({ rows }: { rows: Awaited<ReturnType<typeof listIn
     <div className="scroll">
       <table>
         <thead>
-          <tr><th>Назва</th><th>Заказчик</th><th>Продукт</th><th>Версія</th><th>Статус</th></tr>
+          <tr><th>Назва</th><th>Клієнт</th><th>Продукт</th><th>Версія</th><th>Статус</th></tr>
         </thead>
         <tbody>
           {rows.map((i) => (

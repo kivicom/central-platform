@@ -5,7 +5,6 @@ import { formatDay } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 import { requireOwner } from "@/modules/auth/guards";
 import { listInvoices } from "@/modules/subscriptions/query";
-import { Nav } from "../nav";
 import { Pager } from "../pager";
 
 const STATUSES = ["OPEN", "PAID", "VOID"] as const;
@@ -18,12 +17,11 @@ export default async function InvoicesPage({ searchParams }: PageProps<"/invoice
 
   return (
     <>
-      <Nav />
       <main>
         <h1>Рахунки</h1>
         <form action="/invoices">
           <label>
-            Номер або заказчик
+            Номер або клієнт
             <input name="q" defaultValue={q ?? ""} maxLength={100} />
           </label>
           <label>
@@ -38,7 +36,7 @@ export default async function InvoicesPage({ searchParams }: PageProps<"/invoice
         <p>Знайдено: {total}.</p>
         <div className="scroll">
           <table>
-            <thead><tr><th>№</th><th>Заказчик</th><th>Сума</th><th>Статус</th><th>Виставлений</th></tr></thead>
+            <thead><tr><th>№</th><th>Клієнт</th><th>Сума</th><th>Статус</th><th>Виставлений</th></tr></thead>
             <tbody>
               {rows.map((i) => (
                 <tr key={i.id}>

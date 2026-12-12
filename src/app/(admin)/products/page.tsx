@@ -2,7 +2,6 @@ import Link from "next/link";
 import { z } from "zod";
 import { requireOwner } from "@/modules/auth/guards";
 import { listProducts } from "@/modules/catalog/query";
-import { Nav } from "../nav";
 
 const params = z.object({
   page: z.coerce.number().int().min(1).max(100_000).catch(1),
@@ -21,7 +20,6 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
 
   return (
     <>
-      <Nav />
       <main>
         <h1>Продукти</h1>
         <p><Link href="/products/new">Зареєструвати продукт</Link></p>

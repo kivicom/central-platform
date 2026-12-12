@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { requireOwner } from "@/modules/auth/guards";
 import type { Manifest } from "@/modules/catalog/manifest";
 import { findProduct, findVersion } from "@/modules/catalog/query";
-import { Nav } from "../../nav";
 import { setProductStatus } from "../actions";
 
 export default async function ProductPage({ params }: PageProps<"/products/[slug]">) {
@@ -16,7 +15,6 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
 
   return (
     <>
-      <Nav />
       <main>
         <h1>{product.name}</h1>
         <p><code>{product.slug}</code>, версія {product.manifestVersion}, {product.status}</p>

@@ -6,7 +6,6 @@ import { requireOwner } from "@/modules/auth/guards";
 import { instanceForSubscription, offeredVersions } from "@/modules/subscriptions/query";
 import { DEFAULT_GRACE_DAYS, DEFAULT_TRIAL_DAYS } from "@/modules/subscriptions/service";
 import { ActionForm, Confirmation } from "../../action-form";
-import { Nav } from "../../nav";
 import { createSubscription } from "../actions";
 
 const params = z.object({ instance: z.string() });
@@ -20,7 +19,6 @@ export default async function NewSubscriptionPage({ searchParams }: PageProps<"/
 
   return (
     <>
-      <Nav />
       <main>
         <h1>Нова підписка</h1>
         <p>
@@ -29,7 +27,7 @@ export default async function NewSubscriptionPage({ searchParams }: PageProps<"/
         </p>
         <p>Наявність features у тарифі не означає, що вони реалізовані в продукті.</p>
         {!versions.length ? (
-          <p>Немає опублікованих тарифів цього продукту у валюті заказчика.</p>
+          <p>Немає опублікованих тарифів цього продукту у валюті клієнта.</p>
         ) : (
           <ActionForm action={createSubscription} submit="Створити підписку">
             <input type="hidden" name="instanceId" value={instance.id} />

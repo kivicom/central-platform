@@ -3,7 +3,6 @@ import { z } from "zod";
 import { pageParam, searchText, statusFilter } from "@/lib/forms";
 import { requireOwner } from "@/modules/auth/guards";
 import { listCustomers } from "@/modules/customers/query";
-import { Nav } from "../nav";
 import { Pager, StatusSelect } from "../pager";
 
 const params = z.object({ page: pageParam, q: searchText, status: statusFilter });
@@ -15,10 +14,9 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
 
   return (
     <>
-      <Nav />
       <main>
-        <h1>Заказчики</h1>
-        <p><Link href="/customers/new">Додати заказчика</Link></p>
+        <h1>Клієнти</h1>
+        <p><Link href="/customers/new">Додати клієнта</Link></p>
         <form action="/customers">
           <label>
             Пошук за назвою або email

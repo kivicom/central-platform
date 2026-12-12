@@ -211,6 +211,8 @@ export async function rollbackDeployment(form: FormData): Promise<FormState> {
 const upgrade = z.object({
   id: z.string(),
   productVersionId: z.string().min(1, "оберіть версію"),
+  // Порожньо: конфігурація лишається чинною. Перевіряє її service.
+  source: z.string().optional(),
   allowDowngrade: z.preprocess((v) => v === "on", z.boolean()),
   reason,
   confirm,
@@ -218,9 +220,11 @@ const upgrade = z.object({
 
 export async function upgradeInstance(form: FormData): Promise<FormState> {
   await requireOwner();
-  return formResult(async () => {
+  let next = "";
+  const result = await formResult(async () => {
     await ownerMutation(upgrade, Object.fromEntries(form), async ({ data, tx }) => {
       const result = await deployments.upgradeInstance(tx, data.id, data);
+      next = `/instances/${data.id}/upgrade?to=${data.productVersionId}`;
       return {
         action: result.downgrade ? "deployment.downgrade" : "deployment.upgrade",
         ...target(data.id),
@@ -229,4 +233,6 @@ export async function upgradeInstance(form: FormData): Promise<FormState> {
     });
     refresh();
   });
+  if (result.errors) return result;
+  redirect(next);
 }

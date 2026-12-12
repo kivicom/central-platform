@@ -6,7 +6,6 @@ import { formatMoney } from "@/lib/money";
 import { requireOwner } from "@/modules/auth/guards";
 import { findPlan, listVersions } from "@/modules/plans/query";
 import { ActionForm, Confirmation } from "../../action-form";
-import { Nav } from "../../nav";
 import { Pager } from "../../pager";
 import { setPlanStatus } from "../actions";
 
@@ -24,7 +23,6 @@ export default async function PlanPage({ params: route, searchParams }: PageProp
 
   return (
     <>
-      <Nav />
       <main>
         <h1>{plan.name}</h1>
         <p>

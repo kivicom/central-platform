@@ -8,7 +8,7 @@ import type { Manifest } from "@/modules/catalog/manifest";
 import { currentManifest, findPlan } from "@/modules/plans/query";
 import { diffTerms, loadVersion, versionTerms, type Terms } from "@/modules/plans/service";
 import { ActionForm, Confirmation } from "../../../action-form";
-import { Nav } from "../../../nav";
+import { FeatureFields } from "../../../feature-fields";
 import * as actions from "../../actions";
 
 export default async function DraftPage({ params }: PageProps<"/plans/[id]/draft">) {
@@ -41,7 +41,6 @@ export default async function DraftPage({ params }: PageProps<"/plans/[id]/draft
 
   return (
     <>
-      <Nav />
       <main>
         <h1>Чернетка: <Link href={`/plans/${id}`}>{plan.name}</Link></h1>
         <p>{plan.product.name}, manifest {current.version}.</p>
@@ -52,7 +51,7 @@ export default async function DraftPage({ params }: PageProps<"/plans/[id]/draft
           </p>
         )}
 
-        <ActionForm key={`draft-${draft?.revision ?? 0}-${current.id}`} action={actions.saveDraft} submit="Зберегти чернетку">
+        <ActionForm key={`draft-${draft?.revision ?? 0}-${current.id}`} action={actions.saveDraft} submit="Зберегти чернетку" className="wide">
           {hidden}
           <input type="hidden" name="revision" value={draft?.revision ?? 0} />
           <input type="hidden" name="productVersionId" value={current.id} />
@@ -70,20 +69,7 @@ export default async function DraftPage({ params }: PageProps<"/plans/[id]/draft
           </label>
           <fieldset>
             <legend>Features</legend>
-            {manifest.features.map((f) => (
-              <div key={f.key}>
-                <label className="inline">
-                  <input type="checkbox" name={`feature:${f.key}`} defaultChecked={f.key in features} /> {f.key}
-                  {f.dependencies.length > 0 && ` (потребує: ${f.dependencies.join(", ")})`}
-                </label>
-                {f.type === "limit" && (
-                  <label>
-                    Ліміт {f.key} (порожньо: без обмеження)
-                    <input name={`limit:${f.key}`} inputMode="numeric" defaultValue={String(features[f.key] ?? "")} />
-                  </label>
-                )}
-              </div>
-            ))}
+            <FeatureFields product={plan.product.slug} features={manifest.features} selected={features} />
           </fieldset>
         </ActionForm>
 

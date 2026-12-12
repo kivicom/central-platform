@@ -4,7 +4,6 @@ import { formatDate } from "@/lib/format";
 import { pageParam } from "@/lib/forms";
 import { requireOwner } from "@/modules/auth/guards";
 import { listNotifications } from "@/modules/subscriptions/query";
-import { Nav } from "../nav";
 import { Pager } from "../pager";
 
 const params = z.object({ page: pageParam });
@@ -17,14 +16,13 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/no
 
   return (
     <>
-      <Nav />
       <main>
         <h1>Сповіщення</h1>
         <p>Створюються командою <code>npm run notifications:run</code>. Email не надсилається.</p>
         <p>Записів: {total}.</p>
         <div className="scroll">
           <table>
-            <thead><tr><th>Створене</th><th>Заказчик</th><th>Instance</th><th>Тип</th><th>Кінець періоду</th></tr></thead>
+            <thead><tr><th>Створене</th><th>Клієнт</th><th>Instance</th><th>Тип</th><th>Кінець періоду</th></tr></thead>
             <tbody>
               {rows.map((n) => {
                 const { customer, instance } = n.subscription;

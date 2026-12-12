@@ -3,7 +3,6 @@ import { db } from "@/lib/db";
 import { requireOwner } from "@/modules/auth/guards";
 import { findCustomer } from "@/modules/customers/query";
 import { ActionForm } from "../../action-form";
-import { Nav } from "../../nav";
 import { createInstance } from "../actions";
 
 export default async function NewInstancePage({ searchParams }: PageProps<"/instances/new">) {
@@ -15,7 +14,6 @@ export default async function NewInstancePage({ searchParams }: PageProps<"/inst
 
   return (
     <>
-      <Nav />
       <main>
         <h1>Новий instance: {customer.businessName}</h1>
         <ActionForm action={createInstance} submit="Створити">

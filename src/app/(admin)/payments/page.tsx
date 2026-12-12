@@ -4,7 +4,6 @@ import { pageParam, searchText } from "@/lib/forms";
 import { formatMoney } from "@/lib/money";
 import { requireOwner } from "@/modules/auth/guards";
 import { listPayments } from "@/modules/subscriptions/query";
-import { Nav } from "../nav";
 import { Pager } from "../pager";
 
 const params = z.object({ page: pageParam, q: searchText });
@@ -16,12 +15,11 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/payment
 
   return (
     <>
-      <Nav />
       <main>
         <h1>Платежі</h1>
         <form action="/payments">
           <label>
-            Reference або заказчик
+            Reference або клієнт
             <input name="q" defaultValue={q ?? ""} maxLength={100} />
           </label>
           <button>Знайти</button>
@@ -29,7 +27,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/payment
         <p>Знайдено: {total}.</p>
         <div className="scroll">
           <table>
-            <thead><tr><th>Дата оплати</th><th>Заказчик</th><th>Reference</th><th>Сума</th><th>Рахунок</th><th>Стан</th></tr></thead>
+            <thead><tr><th>Дата оплати</th><th>Клієнт</th><th>Reference</th><th>Сума</th><th>Рахунок</th><th>Стан</th></tr></thead>
             <tbody>
               {rows.map((p) => (
                 <tr key={p.id}>

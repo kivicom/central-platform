@@ -11,8 +11,8 @@ export async function updateCustomer(tx: Tx, id: string, fields: Fields): Promis
   // Блокування: паралельне створення підписки не пройде між перевіркою валюти та записом.
   await tx.customer.updateMany({ where: { id, status: "ACTIVE" }, data: { status: "ACTIVE" } });
   const current = await tx.customer.findUnique({ where: { id } });
-  if (!current) throw new UserError("заказчика не знайдено");
-  if (current.status !== "ACTIVE") throw new UserError("заказчик в архіві");
+  if (!current) throw new UserError("клієнта не знайдено");
+  if (current.status !== "ACTIVE") throw new UserError("клієнт в архіві");
   const changed = (Object.keys(fields) as (keyof Fields)[]).filter((key) => fields[key] !== current[key]);
   if (!changed.length) throw new UserError("нічого не змінилося");
   if (
@@ -30,12 +30,12 @@ export async function setCustomerStatus(tx: Tx, id: string, status: RecordStatus
   const { count } = await tx.customer.updateMany({ where: { id, status: { not: status } }, data: { status } });
   if (!count) throw new UserError("статус уже встановлений");
   if (status === "ARCHIVED" && (await tx.instance.count({ where: { customerId: id, status: "ACTIVE" } }))) {
-    throw new UserError("спершу архівуйте всі активні instances заказчика");
+    throw new UserError("спершу архівуйте всі активні instances клієнта");
   }
 }
 
-/** Блокує активного заказчика до кінця транзакції. */
+/** Блокує активного клієнта до кінця транзакції. */
 export async function lockCustomer(tx: Tx, id: string) {
   const { count } = await tx.customer.updateMany({ where: { id, status: "ACTIVE" }, data: { status: "ACTIVE" } });
-  if (!count) throw new UserError("заказчика не знайдено або він в архіві");
+  if (!count) throw new UserError("клієнта не знайдено або він в архіві");
 }

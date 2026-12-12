@@ -1,7 +1,6 @@
 import { requireOwner } from "@/modules/auth/guards";
 import { productOptions } from "@/modules/plans/query";
 import { ActionForm } from "../../action-form";
-import { Nav } from "../../nav";
 import { createPlan } from "../actions";
 
 export default async function NewPlanPage() {
@@ -10,7 +9,6 @@ export default async function NewPlanPage() {
 
   return (
     <>
-      <Nav />
       <main>
         <h1>Новий тариф</h1>
         <p>Назву й продукт потім змінити не можна.</p>

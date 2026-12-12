@@ -6,7 +6,6 @@ import { formatMoney } from "@/lib/money";
 import { requireOwner } from "@/modules/auth/guards";
 import { findInvoice } from "@/modules/subscriptions/query";
 import { ActionForm, Confirmation } from "../../action-form";
-import { Nav } from "../../nav";
 import { registerPayment, reversePayment, voidInvoice } from "../../subscriptions/actions";
 
 export default async function InvoicePage({ params }: PageProps<"/invoices/[id]">) {
@@ -23,7 +22,6 @@ export default async function InvoicePage({ params }: PageProps<"/invoices/[id]"
 
   return (
     <>
-      <Nav />
       <main>
         <h1>Рахунок №{invoice.number}</h1>
         <p>

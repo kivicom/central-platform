@@ -8,7 +8,6 @@ import { findCustomer } from "@/modules/customers/query";
 import { listInstances } from "@/modules/instances/query";
 import { ActionForm, Confirmation } from "../../action-form";
 import { InstanceTable } from "../../instances/table";
-import { Nav } from "../../nav";
 import { Pager } from "../../pager";
 import { setCustomerStatus, updateCustomer } from "../actions";
 import { CustomerFields } from "../fields";
@@ -24,7 +23,6 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
 
   return (
     <>
-      <Nav />
       <main>
         <h1>{customer.businessName}</h1>
         <p>{customer.status}. Створений {formatDate(customer.createdAt, customer.timezone)}.</p>
@@ -36,7 +34,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
 
         {!archived && (
           <>
-            <h2>Дані заказчика</h2>
+            <h2>Дані клієнта</h2>
             <ActionForm action={updateCustomer} submit="Зберегти">
               <input type="hidden" name="id" value={id} />
               <CustomerFields customer={customer} />

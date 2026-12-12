@@ -3,7 +3,6 @@ import { z } from "zod";
 import { AUDIT_ACTIONS } from "@/modules/audit/actions";
 import { listAudit } from "@/modules/audit/query";
 import { requireOwner } from "@/modules/auth/guards";
-import { Nav } from "../nav";
 
 const params = z.object({
   page: z.coerce.number().int().min(1).max(100_000).catch(1),
@@ -18,7 +17,6 @@ export default async function AuditPage({ searchParams }: PageProps<"/audit">) {
 
   return (
     <>
-      <Nav />
       <main>
         <h1>Audit</h1>
         <form action="/audit">

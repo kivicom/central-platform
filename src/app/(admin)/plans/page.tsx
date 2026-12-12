@@ -4,7 +4,6 @@ import { pageParam, searchText, statusFilter } from "@/lib/forms";
 import { formatMoney } from "@/lib/money";
 import { requireOwner } from "@/modules/auth/guards";
 import { listPlans, productOptions } from "@/modules/plans/query";
-import { Nav } from "../nav";
 import { Pager, StatusSelect } from "../pager";
 
 const params = z.object({ page: pageParam, q: searchText, status: statusFilter, product: searchText });
@@ -19,7 +18,6 @@ export default async function PlansPage({ searchParams }: PageProps<"/plans">) {
 
   return (
     <>
-      <Nav />
       <main>
         <h1>Тарифи</h1>
         <p><Link href="/plans/new">Додати тариф</Link></p>

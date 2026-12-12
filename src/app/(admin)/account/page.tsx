@@ -1,7 +1,6 @@
 import { db } from "@/lib/db";
 import { MIN_PASSWORD_LENGTH } from "@/modules/auth/auth";
 import { requireOwner } from "@/modules/auth/guards";
-import { Nav } from "../nav";
 import { revokeOtherSessions, updateProfile } from "./actions";
 import { PasswordForm } from "./password-form";
 
@@ -15,7 +14,6 @@ export default async function AccountPage() {
 
   return (
     <>
-      <Nav />
       <main>
         <h1>Акаунт</h1>
         <p>{user.email}</p>

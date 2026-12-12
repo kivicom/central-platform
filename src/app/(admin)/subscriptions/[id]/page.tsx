@@ -7,7 +7,6 @@ import { findSubscription, offeredVersions } from "@/modules/subscriptions/query
 import { accessMode, stateAt } from "@/modules/subscriptions/state";
 import { termAt } from "@/modules/subscriptions/terms";
 import { ActionForm, Confirmation } from "../../action-form";
-import { Nav } from "../../nav";
 import * as actions from "../actions";
 
 export default async function SubscriptionPage({ params }: PageProps<"/subscriptions/[id]">) {
@@ -33,7 +32,6 @@ export default async function SubscriptionPage({ params }: PageProps<"/subscript
 
   return (
     <>
-      <Nav />
       <main>
         <h1>Підписка: {instance.name}</h1>
         <p>

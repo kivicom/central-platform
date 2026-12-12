@@ -5,7 +5,6 @@ import { formatMoney } from "@/lib/money";
 import { requireOwner } from "@/modules/auth/guards";
 import { findPlan } from "@/modules/plans/query";
 import { loadVersion } from "@/modules/plans/service";
-import { Nav } from "../../../../nav";
 
 export default async function PlanVersionPage({ params }: PageProps<"/plans/[id]/versions/[version]">) {
   await requireOwner();
@@ -16,7 +15,6 @@ export default async function PlanVersionPage({ params }: PageProps<"/plans/[id]
 
   return (
     <>
-      <Nav />
       <main>
         <h1><Link href={`/plans/${id}`}>{plan.name}</Link>, версія {version.version}</h1>
         <p>

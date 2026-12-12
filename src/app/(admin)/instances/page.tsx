@@ -2,7 +2,6 @@ import { z } from "zod";
 import { pageParam, searchText, statusFilter } from "@/lib/forms";
 import { requireOwner } from "@/modules/auth/guards";
 import { listInstances } from "@/modules/instances/query";
-import { Nav } from "../nav";
 import { Pager, StatusSelect } from "../pager";
 import { InstanceTable } from "./table";
 
@@ -15,10 +14,9 @@ export default async function InstancesPage({ searchParams }: PageProps<"/instan
 
   return (
     <>
-      <Nav />
       <main>
         <h1>Instances</h1>
-        <p>Новий instance створюється зі сторінки заказчика.</p>
+        <p>Новий instance створюється зі сторінки клієнта.</p>
         <form action="/instances">
           <label>
             Пошук за назвою або доменом

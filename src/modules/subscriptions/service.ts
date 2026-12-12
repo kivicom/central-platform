@@ -39,7 +39,7 @@ async function offeredVersion(tx: Tx, planVersionId: string, currency: string, m
   if (plan.status !== "ACTIVE") throw new UserError("тариф в архіві");
   if (version.version !== plan.latestVersion) throw new UserError("це не остання версія тарифу");
   if (version.currency !== currency) {
-    throw new UserError(`валюта тарифу ${version.currency} не збігається з валютою заказчика ${currency}`);
+    throw new UserError(`валюта тарифу ${version.currency} не збігається з валютою клієнта ${currency}`);
   }
   checkFeatureSet(manifest, versionTerms(version).features);
   return version;
@@ -52,7 +52,7 @@ export async function createSubscription(
 ) {
   const found = await tx.instance.findUnique({ where: { id: input.instanceId } });
   if (!found) throw new UserError("instance не знайдено");
-  // Порядок блокувань: заказчик → instance → підписка.
+  // Порядок блокувань: клієнт → instance → підписка.
   await lockCustomer(tx, found.customerId);
   const instance = await lockInstance(tx, found.id);
   if (instance.licenses[0]?.mode === "PERPETUAL") throw new UserError("instance має perpetual-ліцензію");

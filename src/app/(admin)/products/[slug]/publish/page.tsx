@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import { requireOwner } from "@/modules/auth/guards";
 import { findProduct } from "@/modules/catalog/query";
-import { Nav } from "../../../nav";
 import { ManifestForm } from "../../manifest-form";
 
 export default async function PublishPage({ params }: PageProps<"/products/[slug]/publish">) {
@@ -12,7 +11,6 @@ export default async function PublishPage({ params }: PageProps<"/products/[slug
 
   return (
     <>
-      <Nav />
       <main>
         <h1>Нова версія: {product.name}</h1>
         <p>Поточна версія {product.manifestVersion}.</p>

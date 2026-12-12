@@ -5,7 +5,6 @@ import { pageParam, searchText } from "@/lib/forms";
 import { requireOwner } from "@/modules/auth/guards";
 import { listSubscriptions } from "@/modules/subscriptions/query";
 import { accessEnd, accessMode, stateAt, STATES } from "@/modules/subscriptions/state";
-import { Nav } from "../nav";
 import { Pager } from "../pager";
 
 const params = z.object({ page: pageParam, q: searchText, instance: searchText, state: z.enum(STATES).optional().catch(undefined) });
@@ -18,13 +17,12 @@ export default async function SubscriptionsPage({ searchParams }: PageProps<"/su
 
   return (
     <>
-      <Nav />
       <main>
         <h1>Підписки</h1>
         <p>Нова підписка створюється зі сторінки <Link href="/instances">instance</Link>.</p>
         <form action="/subscriptions">
           <label>
-            Пошук за заказчиком або instance
+            Пошук за клієнтом або instance
             <input name="q" defaultValue={q ?? ""} maxLength={100} />
           </label>
           <label>
@@ -41,7 +39,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps<"/su
         <div className="scroll">
           <table>
             <thead>
-              <tr><th>Заказчик</th><th>Instance</th><th>Тариф</th><th>Стан</th><th>Режим</th><th>Доступ до</th></tr>
+              <tr><th>Клієнт</th><th>Instance</th><th>Тариф</th><th>Стан</th><th>Режим</th><th>Доступ до</th></tr>
             </thead>
             <tbody>
               {rows.map((s) => {

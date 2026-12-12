@@ -3,7 +3,6 @@ import { requireOwner } from "@/modules/auth/guards";
 import type { Manifest } from "@/modules/catalog/manifest";
 import { allocated } from "@/modules/servers/service";
 import { ActionForm, Confirmation } from "../action-form";
-import { Nav } from "../nav";
 import { createServer, setServerStatus, updateServer } from "./actions";
 
 const FIELDS = [
@@ -40,7 +39,6 @@ export default async function ServersPage() {
 
   return (
     <>
-      <Nav />
       <main>
         <h1>Сервери</h1>
         <p>Вкажіть лише ємність, віддану instances, без запасу для системи. SSH-доступів і паролів тут не зберігаємо.</p>
