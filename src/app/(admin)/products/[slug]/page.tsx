@@ -4,6 +4,7 @@ import { requireOwner } from "@/modules/auth/guards";
 import type { Manifest } from "@/modules/catalog/manifest";
 import { findProduct, findVersion } from "@/modules/catalog/query";
 import { setProductStatus } from "../actions";
+import { Status } from "../../status";
 
 export default async function ProductPage({ params }: PageProps<"/products/[slug]">) {
   await requireOwner();
@@ -17,8 +18,8 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
     <>
       <main>
         <h1>{product.name}</h1>
-        <p><code>{product.slug}</code>, версія {product.manifestVersion}, {product.status}</p>
-        {!archived && <p><Link href={`/products/${slug}/publish`}>Опублікувати нову версію</Link></p>}
+        <p><code>{product.slug}</code>, версія {product.manifestVersion} <Status value={product.status} /></p>
+        {!archived && <p><Link className="button primary" href={`/products/${slug}/publish`}>Опублікувати нову версію</Link></p>}
 
         <h2>Features</h2>
         <div className="scroll">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { listInstances } from "@/modules/instances/query";
+import { Status } from "../status";
 
 export function InstanceTable({ rows }: { rows: Awaited<ReturnType<typeof listInstances>>["rows"] }) {
   return (
@@ -15,7 +16,7 @@ export function InstanceTable({ rows }: { rows: Awaited<ReturnType<typeof listIn
               <td><Link href={`/customers/${i.customerId}`}>{i.customer.businessName}</Link></td>
               <td>{i.product.slug}</td>
               <td>{i.productVersion.version}</td>
-              <td>{i.status}</td>
+              <td><Status value={i.status} /></td>
             </tr>
           ))}
         </tbody>

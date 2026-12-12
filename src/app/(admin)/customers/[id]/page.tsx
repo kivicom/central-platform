@@ -11,6 +11,7 @@ import { InstanceTable } from "../../instances/table";
 import { Pager } from "../../pager";
 import { setCustomerStatus, updateCustomer } from "../actions";
 import { CustomerFields } from "../fields";
+import { Status } from "../../status";
 
 export default async function CustomerPage({ params, searchParams }: PageProps<"/customers/[id]">) {
   await requireOwner();
@@ -25,10 +26,10 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
     <>
       <main>
         <h1>{customer.businessName}</h1>
-        <p>{customer.status}. Створений {formatDate(customer.createdAt, customer.timezone)}.</p>
+        <p><Status value={customer.status} /> Створений {formatDate(customer.createdAt, customer.timezone)}.</p>
 
         <h2>Instances</h2>
-        {!archived && <p><Link href={`/instances/new?customer=${id}`}>Додати instance</Link></p>}
+        {!archived && <p><Link className="button primary" href={`/instances/new?customer=${id}`}>Додати instance</Link></p>}
         <InstanceTable rows={instances.rows} />
         <Pager path={`/customers/${id}`} page={page} pages={instances.pages} query={{}} />
 

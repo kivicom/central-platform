@@ -6,6 +6,7 @@ import { requireOwner } from "@/modules/auth/guards";
 import { listSubscriptions } from "@/modules/subscriptions/query";
 import { accessEnd, accessMode, stateAt, STATES } from "@/modules/subscriptions/state";
 import { Pager } from "../pager";
+import { Status, statusText } from "../status";
 
 const params = z.object({ page: pageParam, q: searchText, instance: searchText, state: z.enum(STATES).optional().catch(undefined) });
 
@@ -29,7 +30,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps<"/su
             Стан
             <select name="state" defaultValue={state ?? ""}>
               <option value="">Усі</option>
-              {STATES.map((s) => <option key={s}>{s}</option>)}
+              {STATES.map((s) => <option key={s} value={s}>{statusText(s)}</option>)}
             </select>
           </label>
           {instance && <input type="hidden" name="instance" value={instance} />}
@@ -50,7 +51,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps<"/su
                     <td>{s.customer.businessName}</td>
                     <td><Link href={`/subscriptions/${s.id}`}>{s.instance.name}</Link></td>
                     <td>{s.current.plan.name} v{s.current.version}</td>
-                    <td>{current}</td>
+                    <td><Status value={current} /></td>
                     <td>{accessMode(current)}</td>
                     <td>{end ? formatDay(end, s.customer.timezone) : "—"}</td>
                   </tr>

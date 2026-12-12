@@ -6,6 +6,7 @@ import { formatMoney } from "@/lib/money";
 import { requireOwner } from "@/modules/auth/guards";
 import { listInvoices } from "@/modules/subscriptions/query";
 import { Pager } from "../pager";
+import { Status, statusText } from "../status";
 
 const STATUSES = ["OPEN", "PAID", "VOID"] as const;
 const params = z.object({ page: pageParam, q: searchText, status: z.enum(STATUSES).optional().catch(undefined) });
@@ -28,7 +29,7 @@ export default async function InvoicesPage({ searchParams }: PageProps<"/invoice
             Статус
             <select name="status" defaultValue={status ?? ""}>
               <option value="">Усі</option>
-              {STATUSES.map((s) => <option key={s}>{s}</option>)}
+              {STATUSES.map((s) => <option key={s} value={s}>{statusText(s)}</option>)}
             </select>
           </label>
           <button>Знайти</button>
@@ -43,7 +44,7 @@ export default async function InvoicesPage({ searchParams }: PageProps<"/invoice
                   <td><Link href={`/invoices/${i.id}`}>{i.number}</Link></td>
                   <td>{i.customer.businessName}</td>
                   <td>{formatMoney(i.amountMinor, i.currency)} {i.currency}</td>
-                  <td>{i.status}</td>
+                  <td><Status value={i.status} /></td>
                   <td>{formatDay(i.createdAt, i.customer.timezone)}</td>
                 </tr>
               ))}

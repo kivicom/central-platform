@@ -40,11 +40,25 @@ export default async function InstancePage({ params, searchParams }: PageProps<"
         <h1>
           {instance.name} <span className={badge === "Розгорнутий" ? "badge ok" : "badge"}>{badge}</span>
         </h1>
-        <p>
-          <Link href={`/customers/${customer.id}`}>{customer.businessName}</Link>,{" "}
-          <Link href={`/products/${product.slug}`}>{product.name}</Link> {productVersion.version}. ID: <code>{id}</code>, створений{" "}
-          {date(instance.createdAt)}.
-        </p>
+        <p>Окрема запущена копія продукту для клієнта.</p>
+        <dl className="facts">
+          <div><dt>Клієнт</dt><dd><Link href={`/customers/${customer.id}`}>{customer.businessName}</Link></dd></div>
+          <div><dt>Продукт</dt><dd><Link href={`/products/${product.slug}`}>{product.name}</Link></dd></div>
+          <div><dt>Версія</dt><dd>{productVersion.version}</dd></div>
+          <div>
+            <dt>Адреси</dt>
+            <dd>
+              {instance.domains.length === 0 ? "ще немає" : instance.domains.map((d) => (
+                <div key={d.id}><a href={`https://${d.hostname}`} target="_blank" rel="noreferrer">{d.hostname}</a></div>
+              ))}
+            </dd>
+          </div>
+          <div><dt>Створений</dt><dd>{date(instance.createdAt)}</dd></div>
+        </dl>
+        <details>
+          <summary>Технічний ID</summary>
+          <code>{id}</code>
+        </details>
 
         <div className="tabs">
           {TABS.map(([key, label]) => (

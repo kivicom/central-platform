@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { statusText } from "./status";
 
 type Props = { path: string; page: number; pages: number; query: Record<string, string | undefined> };
 
@@ -19,8 +20,8 @@ export function StatusSelect({ value }: { value?: string }) {
       Статус
       <select name="status" defaultValue={value ?? ""}>
         <option value="">Усі</option>
-        <option>ACTIVE</option>
-        <option>ARCHIVED</option>
+        <option value="ACTIVE">{statusText("ACTIVE")}</option>
+        <option value="ARCHIVED">{statusText("ARCHIVED")}</option>
       </select>
     </label>
   );

@@ -10,6 +10,17 @@ import { ActionForm, Confirmation } from "../action-form";
 import { Pager } from "../pager";
 import { createExpense, voidExpense } from "./actions";
 
+const CATEGORY_LABELS: Record<(typeof CATEGORIES)[number], string> = {
+  HOSTING: "Хостинг",
+  DOMAIN: "Домени",
+  SOFTWARE: "Програми",
+  MARKETING: "Реклама",
+  SERVICES: "Послуги",
+  FEES: "Комісії",
+  TAX: "Податки",
+  OTHER: "Інше",
+};
+
 const params = z.object({
   page: pageParam,
   month: monthParam,
@@ -29,34 +40,36 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
       <main>
         <h1>Витрати</h1>
 
-        <h2>Внести витрату</h2>
-        <p>Регулярні витрати вносьте щоразу окремо. Податки — лише фактично сплачені (TAX). Персональні дані в опис не вписуйте.</p>
-        <ActionForm key={recorded} action={createExpense} submit="Внести">
-          <input type="hidden" name="idempotencyKey" value={randomUUID()} />
-          <label>
-            Дата
-            <input name="spentOn" type="date" required max={day(new Date())} />
-          </label>
-          <label>
-            Сума
-            <input name="amount" inputMode="decimal" required />
-          </label>
-          <label>
-            Валюта (ISO 4217)
-            <input name="currency" required minLength={3} maxLength={3} />
-          </label>
-          <label>
-            Категорія
-            <select name="category" required defaultValue="">
-              <option value="" disabled>Оберіть</option>
-              {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-            </select>
-          </label>
-          <label>
-            Опис
-            <input name="description" required maxLength={200} />
-          </label>
-        </ActionForm>
+        <details className="add">
+          <summary className="button primary">Внести витрату</summary>
+          <p>Регулярні витрати вносьте щоразу окремо. Податки: лише фактично сплачені. Персональні дані в опис не вписуйте.</p>
+          <ActionForm key={recorded} action={createExpense} submit="Внести">
+            <input type="hidden" name="idempotencyKey" value={randomUUID()} />
+            <label>
+              Дата
+              <input name="spentOn" type="date" required max={day(new Date())} />
+            </label>
+            <label>
+              Сума
+              <input name="amount" inputMode="decimal" required />
+            </label>
+            <label>
+              Валюта (ISO 4217)
+              <input name="currency" required minLength={3} maxLength={3} />
+            </label>
+            <label>
+              Категорія
+              <select name="category" required defaultValue="">
+                <option value="" disabled>Оберіть</option>
+                {CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>)}
+              </select>
+            </label>
+            <label>
+              Опис
+              <input name="description" required maxLength={200} />
+            </label>
+          </ActionForm>
+        </details>
 
         <h2>Записи</h2>
         <form action="/expenses">
@@ -68,7 +81,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
             Категорія
             <select name="category" defaultValue={category ?? ""}>
               <option value="">Усі</option>
-              {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+              {CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>)}
             </select>
           </label>
           <label>
@@ -85,7 +98,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
               {rows.map((e) => (
                 <tr key={e.id}>
                   <td>{day(e.spentOn)}</td>
-                  <td>{e.category}</td>
+                  <td>{CATEGORY_LABELS[e.category]}</td>
                   <td>{e.description}</td>
                   <td>{formatMoney(e.amountMinor, e.currency)} {e.currency}</td>
                   <td>

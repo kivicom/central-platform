@@ -8,6 +8,7 @@ import { accessMode, stateAt } from "@/modules/subscriptions/state";
 import { termAt } from "@/modules/subscriptions/terms";
 import { ActionForm, Confirmation } from "../../action-form";
 import * as actions from "../actions";
+import { Status } from "../../status";
 
 export default async function SubscriptionPage({ params }: PageProps<"/subscriptions/[id]">) {
   await requireOwner();
@@ -39,7 +40,7 @@ export default async function SubscriptionPage({ params }: PageProps<"/subscript
           <Link href={`/instances/${instance.id}`}>{instance.name}</Link>.
         </p>
         <p>
-          <strong>{state}</strong> (режим {accessMode(state)}). Тариф {current.plan.name} v{current.version}:{" "}
+          <Status value={state} /> (режим {accessMode(state)}). Тариф {current.plan.name} v{current.version}:{" "}
           {formatMoney(current.monthlyMinor, current.currency)} {current.currency}/міс.
         </p>
         {next && (
@@ -88,7 +89,7 @@ export default async function SubscriptionPage({ params }: PageProps<"/subscript
                   <td><Link href={`/invoices/${i.id}`}>{i.number}</Link></td>
                   <td>{i.months}</td>
                   <td>{formatMoney(i.amountMinor, i.currency)} {i.currency}</td>
-                  <td>{i.status}</td>
+                  <td><Status value={i.status} /></td>
                 </tr>
               ))}
             </tbody>

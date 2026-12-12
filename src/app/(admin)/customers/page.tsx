@@ -4,6 +4,7 @@ import { pageParam, searchText, statusFilter } from "@/lib/forms";
 import { requireOwner } from "@/modules/auth/guards";
 import { listCustomers } from "@/modules/customers/query";
 import { Pager, StatusSelect } from "../pager";
+import { Status } from "../status";
 
 const params = z.object({ page: pageParam, q: searchText, status: statusFilter });
 
@@ -16,7 +17,7 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
     <>
       <main>
         <h1>Клієнти</h1>
-        <p><Link href="/customers/new">Додати клієнта</Link></p>
+        <p><Link className="button primary" href="/customers/new">Додати клієнта</Link></p>
         <form action="/customers">
           <label>
             Пошук за назвою або email
@@ -37,7 +38,7 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
                   <td><Link href={`/customers/${c.id}`}>{c.businessName}</Link></td>
                   <td>{c.email ?? "—"}</td>
                   <td>{c.billingCurrency}</td>
-                  <td>{c.status}</td>
+                  <td><Status value={c.status} /></td>
                 </tr>
               ))}
             </tbody>

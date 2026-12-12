@@ -8,6 +8,7 @@ import { findPlan, listVersions } from "@/modules/plans/query";
 import { ActionForm, Confirmation } from "../../action-form";
 import { Pager } from "../../pager";
 import { setPlanStatus } from "../actions";
+import { Status } from "../../status";
 
 const params = z.object({ page: pageParam });
 
@@ -26,7 +27,7 @@ export default async function PlanPage({ params: route, searchParams }: PageProp
       <main>
         <h1>{plan.name}</h1>
         <p>
-          <Link href={`/products/${plan.product.slug}`}>{plan.product.name}</Link>, {plan.status}.{" "}
+          <Link href={`/products/${plan.product.slug}`}>{plan.product.name}</Link> <Status value={plan.status} />{" "}
           {plan.latestVersion ? `Остання версія: ${plan.latestVersion}.` : "Ще не опублікований."}
         </p>
         {plan.product.status !== "ACTIVE" && <p>Продукт в архіві: нові версії заборонені.</p>}

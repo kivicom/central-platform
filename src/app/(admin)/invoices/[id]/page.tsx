@@ -7,6 +7,7 @@ import { requireOwner } from "@/modules/auth/guards";
 import { findInvoice } from "@/modules/subscriptions/query";
 import { ActionForm, Confirmation } from "../../action-form";
 import { registerPayment, reversePayment, voidInvoice } from "../../subscriptions/actions";
+import { Status } from "../../status";
 
 export default async function InvoicePage({ params }: PageProps<"/invoices/[id]">) {
   await requireOwner();
@@ -33,7 +34,7 @@ export default async function InvoicePage({ params }: PageProps<"/invoices/[id]"
           <li>{invoice.months} міс. × {money(invoice.monthlyMinor)}</li>
           <li>Підключення: {money(invoice.setupMinor)}</li>
           <li><strong>Разом: {money(invoice.amountMinor)}</strong></li>
-          <li>Статус: {invoice.status}</li>
+          <li>Статус: <Status value={invoice.status} /></li>
           <li>Виставлений: {date(invoice.createdAt)}</li>
         </ul>
 

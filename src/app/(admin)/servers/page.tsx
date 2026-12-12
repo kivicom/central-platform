@@ -4,6 +4,7 @@ import type { Manifest } from "@/modules/catalog/manifest";
 import { allocated } from "@/modules/servers/service";
 import { ActionForm, Confirmation } from "../action-form";
 import { createServer, setServerStatus, updateServer } from "./actions";
+import { Status } from "../status";
 
 const FIELDS = [
   ["cpuMillis", "CPU, мілікори (1 ядро = 1000)"],
@@ -46,9 +47,12 @@ export default async function ServersPage() {
         {servers.map((s) => {
           const used = allocated(instances.filter((i) => i.serverId === s.id).map((i) => i.productVersion.manifest as Manifest));
           return (
-            <section key={s.id}>
-              <h2>{s.name} ({s.status})</h2>
-              <p>Зайнято: {FIELDS.map(([key]) => `${key} ${used[key]} з ${s[key]}`).join(", ")}.</p>
+            <section key={s.id} className="card">
+              <h2>{s.name} <Status value={s.status} /></h2>
+              <p>
+                Зайнято: CPU {used.cpuMillis / 1000} з {s.cpuMillis / 1000} ядер, RAM {used.memoryMb} з {s.memoryMb} MB, диск{" "}
+                {used.diskMb} з {s.diskMb} MB.
+              </p>
               {s.status === "ACTIVE" && (
                 <details>
                   <summary>Змінити</summary>
@@ -70,10 +74,12 @@ export default async function ServersPage() {
           );
         })}
 
-        <h2>Додати сервер</h2>
-        <ActionForm key={servers.length} action={createServer} submit="Додати">
-          <Fields />
-        </ActionForm>
+        <details className="add">
+          <summary className="button primary">Додати сервер</summary>
+          <ActionForm key={servers.length} action={createServer} submit="Додати">
+            <Fields />
+          </ActionForm>
+        </details>
       </main>
     </>
   );

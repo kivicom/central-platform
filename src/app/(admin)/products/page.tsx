@@ -2,6 +2,7 @@ import Link from "next/link";
 import { z } from "zod";
 import { requireOwner } from "@/modules/auth/guards";
 import { listProducts } from "@/modules/catalog/query";
+import { Status, statusText } from "../status";
 
 const params = z.object({
   page: z.coerce.number().int().min(1).max(100_000).catch(1),
@@ -22,7 +23,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
     <>
       <main>
         <h1>Продукти</h1>
-        <p><Link href="/products/new">Зареєструвати продукт</Link></p>
+        <p><Link className="button primary" href="/products/new">Зареєструвати продукт</Link></p>
         <form action="/products">
           <label>
             Пошук за slug або назвою
@@ -32,8 +33,8 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
             Статус
             <select name="status" defaultValue={status ?? ""}>
               <option value="">Усі</option>
-              <option>ACTIVE</option>
-              <option>ARCHIVED</option>
+              <option value="ACTIVE">{statusText("ACTIVE")}</option>
+              <option value="ARCHIVED">{statusText("ARCHIVED")}</option>
             </select>
           </label>
           <button>Знайти</button>
@@ -50,7 +51,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
                   <td><Link href={`/products/${p.slug}`}>{p.slug}</Link></td>
                   <td>{p.name}</td>
                   <td>{p.manifestVersion}</td>
-                  <td>{p.status}</td>
+                  <td><Status value={p.status} /></td>
                 </tr>
               ))}
             </tbody>

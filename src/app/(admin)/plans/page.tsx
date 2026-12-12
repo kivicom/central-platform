@@ -5,6 +5,7 @@ import { formatMoney } from "@/lib/money";
 import { requireOwner } from "@/modules/auth/guards";
 import { listPlans, productOptions } from "@/modules/plans/query";
 import { Pager, StatusSelect } from "../pager";
+import { Status } from "../status";
 
 const params = z.object({ page: pageParam, q: searchText, status: statusFilter, product: searchText });
 
@@ -20,7 +21,7 @@ export default async function PlansPage({ searchParams }: PageProps<"/plans">) {
     <>
       <main>
         <h1>Тарифи</h1>
-        <p><Link href="/plans/new">Додати тариф</Link></p>
+        <p><Link className="button primary" href="/plans/new">Додати тариф</Link></p>
         <form action="/plans">
           <label>
             Пошук за назвою
@@ -51,7 +52,7 @@ export default async function PlansPage({ searchParams }: PageProps<"/plans">) {
                   <td>{p.latest ? `${formatMoney(p.latest.monthlyMinor, p.latest.currency)} ${p.latest.currency}` : "—"}</td>
                   <td>{p.latest ? `${formatMoney(p.latest.setupMinor, p.latest.currency)} ${p.latest.currency}` : "—"}</td>
                   <td>{p.draft ? "є" : "—"}</td>
-                  <td>{p.status}</td>
+                  <td><Status value={p.status} /></td>
                 </tr>
               ))}
             </tbody>
