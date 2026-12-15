@@ -94,3 +94,20 @@ tbody tr:last-child > * { border-bottom: 0; }
 .facts dt { font-size: 0.75rem; opacity: 0.7; }
 .facts dd { margin: 0; font-weight: 600; }
 input:not([type="checkbox"]), select, main form button { min-height: 2.5rem; box-sizing: border-box; }
+/* Форма публікації manifest: кроки-картки. Селектор з :not([method]) перебиває загальне правило рядка-фільтра вище. */
+main form.manifest:not([method]) { display: grid; gap: 1rem; max-width: 52rem; margin-bottom: 1rem; }
+form.manifest .step { margin-bottom: 0; }
+form.manifest .step > label { max-width: none; }
+form.manifest .step h2 { display: flex; align-items: center; gap: 0.625rem; }
+form.manifest .step h3 { margin: 0.5rem 0 0; font-size: 0.9375rem; }
+form.manifest .num { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: #1656b8; color: #fff; font-size: 0.875rem; }
+form.manifest textarea { width: 100%; box-sizing: border-box; min-height: 12rem; resize: vertical; }
+form.manifest details { border-top: 1px solid color-mix(in srgb, GrayText 30%, transparent); padding-top: 0.625rem; }
+form.manifest details > label { margin-top: 0.625rem; }
+form.manifest input[type="file"] { padding: 0.375rem; }
+form.manifest input[type="file"]::file-selector-button { margin-right: 0.75rem; padding: 0.375rem 0.75rem; border: 1px solid GrayText; border-radius: 0.375rem; background: ButtonFace; color: ButtonText; cursor: pointer; }
+form.manifest .found { color: #1a6b3a; margin: 0; }
+@media (prefers-color-scheme: dark) { form.manifest .found { color: #5fd08a; } }
+form.manifest .changes { margin: 0; padding-left: 1.25rem; }
+form.manifest .button { font: inherit; }
+form.manifest .button.primary:disabled { opacity: 0.5; }
