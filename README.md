@@ -84,7 +84,7 @@ npm run build && npm run test:e2e     # HTTP проти зібраного за�
   | Manifest | Образ | Digest відповідає commit |
   |---|---|---|
   | `beautytech.json` 1.5.7 | `nail-booking` | `f9fd3cf` (останній `main`) |
-  | `beautytech.json` 1.5.7 | `nail-studio` | `5c30a39` (останній `main`) |
+  | `beautytech.json` 1.5.7 | `nail-studio` | `89c3bf9` (останній `main`) |
   | `legaltech.json` 1.1.0 | `legaltech` (репозиторій `advokat`) | `dcc172d` — **відстає** від `main` `e395f48` (LT-15); manifest також не описує `STAFF_ENCRYPTION_KEY`, потрібний для акаунтів співробітників |
   | `demo-product.json` 1.0.0 | `demo` | заглушка з нулів, не розгортається |
 - `ALLOWED_IMAGE_PREFIXES` (env): дозволені префікси образів, кожен із `/` на кінці. Порожній список відхиляє всі образи.

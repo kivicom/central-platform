@@ -379,7 +379,7 @@
     },
     {
       "name": "website",
-      "image": "ghcr.io/kivicom/nail-studio@sha256:04c654c1c33214127014e7919d6feb2c6829b406d9b113666c0054699dcc7131",
+      "image": "ghcr.io/kivicom/nail-studio@sha256:99ccff71afe4c95094c8dddd856195ffd922920057bec64b671726aa6c1cb761",
       "healthPath": "/api/health",
       "port": 3000,
       "domain": true,
