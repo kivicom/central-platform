@@ -5,6 +5,34 @@
 set -euo pipefail
 umask 077
 
+log() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $*"; }
+# Тексти сповіщень складаються тут: лише сталі фрази й числа (без лапок із віддалених даних).
+ALERTED=0
+alert() {
+  ALERTED=1
+  log "УВАГА: $1" >&2
+  if command -v osascript >/dev/null; then
+    osascript -e "display notification \"$1\" with title \"VPS backup\"" >/dev/null 2>&1 || true
+  fi
+}
+
+# Будь-який неочікуваний вихід (mkdir, mktemp, cp ...) теж дає сповіщення, але лише одне.
+# Прапорець FINISHED, а не $?: bash 3.2 може віддати в trap код 0 після помилки set -u.
+FINISHED=0 LOCKED="" stage=""
+on_exit() {
+  local code=$?
+  set +e
+  if [ -n "$stage" ]; then rm -rf -- "$stage"; fi
+  if [ -n "$LOCKED" ]; then rm -rf -- "$LOCKED"; fi
+  if [ "$FINISHED" = 0 ]; then
+    if [ "$ALERTED" = 0 ]; then alert "Копіювання з VPS перервалось помилкою, див. лог pull-backups"; fi
+    if [ "$code" = 0 ]; then code=1; fi
+  fi
+  exit "$code"
+}
+trap on_exit EXIT
+trap 'exit 143' TERM INT
+
 CONFIG=${1:-$HOME/.config/vps-backups.env}
 # shellcheck source=/dev/null
 if [ -f "$CONFIG" ]; then . "$CONFIG"; fi
@@ -14,25 +42,15 @@ DEST=${DEST:-$HOME/Backups/vps}
 KEEP_DAYS=${KEEP_DAYS:-60}
 MAX_AGE_H=${MAX_AGE_H:-30}
 
-log() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $*"; }
-# Тексти сповіщень складаються тут: лише сталі фрази й числа (без лапок із віддалених даних).
-alert() {
-  log "УВАГА: $1" >&2
-  if command -v osascript >/dev/null; then
-    osascript -e "display notification \"$1\" with title \"VPS backup\"" >/dev/null 2>&1 || true
-  fi
-}
-
 mkdir -p "$DEST/files"
 chmod 700 "$DEST" "$DEST/files"
 if ! mkdir "$DEST/.lock" 2>/dev/null; then
-  if kill -0 "$(cat "$DEST/.lock/pid" 2>/dev/null)" 2>/dev/null; then log "попередній запуск ще триває"; exit 0; fi
+  if kill -0 "$(cat "$DEST/.lock/pid" 2>/dev/null)" 2>/dev/null; then log "попередній запуск ще триває"; FINISHED=1; exit 0; fi
   rm -rf -- "$DEST/.lock"
   mkdir "$DEST/.lock"
 fi
+LOCKED="$DEST/.lock"
 echo $$ >"$DEST/.lock/pid"
-stage=""
-trap 'rm -rf -- "$DEST/.lock" ${stage:+"$stage"}' EXIT
 rm -rf -- "$DEST"/.stage.*
 stage=$(mktemp -d "$DEST/.stage.XXXXXX")
 mkdir "$stage/data"
@@ -77,6 +95,7 @@ else
 fi
 if [ -n "$problem" ]; then
   alert "$problem"
+  FINISHED=1
   exit 2
 fi
 
@@ -90,3 +109,4 @@ while IFS= read -r -d '' file; do
   fi
 done <"$stage/old"
 log "готово: файлів локально $(find "$DEST/files" -type f | wc -l | tr -d ' '), видалено старих $removed"
+FINISHED=1

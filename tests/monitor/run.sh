@@ -83,6 +83,23 @@ echo "$(stamp) done fail=0" >"$t/backup.log"; run
 last | grep -q 'RECOVERED .* backup' || fail "копія відновилась"
 pass "копії: помилка, давність, відновлення"
 
+# Регресія: порожній чи пошкоджений файл стану (повний диск) не глушить перевірку.
+for junk in "" "garbage" "up abc" "down" "up 08"; do
+  n=$(sent)
+  printf '%s' "$junk" >"$t/state/central.state"
+  touch "$t/down"; run; run
+  if [ "$junk" != down ]; then [ "$(sent)" = $((n + 1)) ] && last | grep -q 'DOWN .* central' || fail "стан '$junk' заглушив перевірку"; fi
+  rm "$t/down"; run
+  last | grep -q 'RECOVERED .* central' || fail "стан '$junk': немає RECOVERED"
+done
+pass "пошкоджений стан не глушить перевірку"
+# Невдалий запис не псує попередній стан.
+mkdir "$t/state/central.state.tmp"
+before=$(cat "$t/state/central.state"); touch "$t/down"; run || true
+[ "$(cat "$t/state/central.state")" = "$before" ] || fail "стан перезаписаний при збої запису"
+rmdir "$t/state/central.state.tmp"; rm "$t/down"; run
+pass "збій запису зберігає попередній стан"
+
 echo 'DISK_MIN_FREE_MB=999999999' >>"$t/env"
 touch "$t/telegram-broken"; n=$(sent); run
 [ "$(sent)" = "$n" ] && grep -q '^up' "$t/state/disk__.state" || fail "стан змінився без відправки"

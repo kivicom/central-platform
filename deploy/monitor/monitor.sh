@@ -37,7 +37,10 @@ send() {
 report() {
   local name=$1 code=$2 detail=$3 threshold=$4 file state=up fails=0 now
   file="$STATE_DIR/$(printf '%s' "$name" | tr -c 'A-Za-z0-9_.-' '_').state"
-  if [ -f "$file" ]; then read -r state fails <"$file"; fi
+  if [ -f "$file" ]; then read -r state fails <"$file" || true; fi
+  # Порожній чи пошкоджений файл стану не повинен заглушити перевірку: усе, крім "down", означає "up".
+  [ "$state" = down ] || state=up
+  [[ "$fails" =~ ^[0-9]{1,9}$ ]] || fails=0
   now=$(date -u +%Y-%m-%dT%H:%MZ)
   if [ "$code" = 0 ]; then
     if [ "$state" = down ]; then
@@ -45,12 +48,13 @@ report() {
     fi
     fails=0
   else
-    fails=$((fails + 1))
+    fails=$((10#$fails + 1))
     if [ "$state" = up ] && [ "$fails" -ge "$threshold" ]; then
       if send "DOWN [$HOST_LABEL] $name: $detail, $now"; then state=down; echo "$now DOWN $name: $detail"; else echo "$now алерт не відправлено: $name" >&2; fi
     fi
   fi
-  echo "$state $fails" >"$file"
+  # Через тимчасовий файл: на повному диску запис не обрізає попередній стан.
+  if ! { echo "$state $fails" >"$file.tmp" && mv -f "$file.tmp" "$file"; }; then echo "$now не вдалося зберегти стан: $name" >&2; fi
 }
 
 check_target() {

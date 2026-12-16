@@ -57,4 +57,22 @@ log_fresh
 [ "$(code)" = 0 ] || fail "свіжий запуск"
 [ ! -e "$f/gone.dump" ] && [ -f "$f/recent-gone.dump" ] && [ -f "$f/db 1.dump" ] || fail "ретенція"
 pass "ретенція прибирає лише старе, чого немає на сервері"
+# Регресія: будь-який неочікуваний збій дає рівно одне сповіщення.
+notes() { if [ -f "$t/notified" ]; then wc -l <"$t/notified" | tr -d ' '; else echo 0; fi; }
+once() { # <опис> <очікуваний код: 0 = будь-який ненульовий>
+  local before c
+  before=$(notes); c=$(code)
+  [ "$c" != 0 ] && { [ "$2" = 0 ] || [ "$c" = "$2" ]; } || fail "$1: код $c"
+  [ "$(notes)" = $((before + 1)) ] || fail "$1: сповіщень $(($(notes) - before))"
+}
+for tool in mktemp mkdir cp chmod mv; do
+  printf '#!/bin/sh\nexit 1\n' >"$t/bin/$tool"; chmod +x "$t/bin/$tool" 2>/dev/null || /bin/chmod +x "$t/bin/$tool"
+  once "збій $tool" 0
+  /bin/rm "$t/bin/$tool"
+  [ ! -e "$t/local/.lock" ] || fail "$tool: лишився lock"
+done
+touch "$t/offline"; once "ssh" 1; rm "$t/offline"
+echo "2026-01-01T03:30:00Z done fail=0" >"$t/vps/backup.log"; once "стара копія" 2
+log_fresh; before=$(notes); [ "$(code)" = 0 ] && [ "$(notes)" = "$before" ] || fail "сповіщення після успіху"
+pass "неочікуваний збій: рівно одне сповіщення"
 echo "УСІ ПЕРЕВІРКИ ПРОЙДЕНІ"
