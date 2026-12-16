@@ -41,4 +41,4 @@ BACKUP_PASSPHRASE=... ./provision.sh restore-config <копія> <новий к�
 - Відновлення в staging: окремий instance з **іншим** токеном бота (два процеси з одним токеном заважають один одному).
 - Показники бізнес-рівня (баланси, журнал грошей) перевіряє продукт: для BeautyTech
   `docker compose --env-file secrets.env exec -T bot node src/scripts/checksums.js --compare - < before.json`.
-- Перевірка всього циклу локально в Docker: `tests/backup/run.sh` (BT-11). Копій поза сервером і розкладу немає (CP-09).
+- Перевірка всього циклу локально в Docker: `tests/backup/run.sh` (BT-11). Сам `provision.sh` копії за розкладом не запускає й поза сервер не відправляє (CP-09).

@@ -1,6 +1,38 @@
 # Central Platform
 
-Control plane для BeautyTech, LegalTech та наступних продуктів. Реалізовано CP-01 (каркас і авторизація), CP-02 (каталог продуктів) CP-03 (заказчики й instances) CP-04 (редактор тарифів), CP-05 (підписки та ручні оплати) та CP-06 (API і SDK) та CP-07 (dashboard і витрати) та CP-08 (ручний provisioning).
+Control plane для BeautyTech, LegalTech та наступних продуктів.
+
+## Як зараз підключається клієнт
+1. Власник вручну створює заказчика та instance.
+2. Власник вручну створює підписку (trial або тариф), виставляє рахунок і реєструє отриману оплату.
+3. Власник вручну призначає сервер, завантажує bundle з Central і виконує кроки `provision.sh` на сервері, відмічаючи їх у Central.
+
+**Автооплати немає** (платіжний провайдер не підключений, CP-11). **Автоматичної видачі доступу немає:** реєстрація оплати нічого не розгортає й не створює облікових записів (CP-10). Вона лише змінює стан підписки; продукт з інтеграцією Central (BeautyTech) отримує новий стан через API. LegalTech ще не інтегрований (LT-06).
+
+## Стан CP-01–CP-14
+Станом на 16.12.2026. Статус — з ТЗ (`TZ_CENTRAL_PLATFORM.md`, окремий репозиторій документації).
+
+- **CI:** [workflow](.github/workflows/ci.yml) на commit `e67e3ab` пройшов: typecheck, lint, build SDK і застосунку, 237 integration та 35 HTTP тестів, збірка образів. «CI» в таблиці означає саме це.
+- **Локально:** скрипти `tests/{provisioning,isolation,backup}/run.sh` у CI **не запускаються**. Їхні результати взяті із записів на час задачі, на `e67e3ab` їх не перезапускали.
+- **VPS:** на одному сервері стоять тестові instances, робочий Central і робочий сайт. Дати — із записів перевірок.
+- **Staging:** окремого середовища немає, на staging не перевірено **нічого**.
+
+| ID | Статус | Код / документація | Де й чим перевірено | Ще відкрито |
+|---|---|---|---|---|
+| CP-01 каркас, авторизація | DONE | [auth](src/modules/auth), [рішення](docs/decisions.md#cp-01-04122026) | CI: `auth`, `coverage`, `reset-owner-password`, HTTP; VPS: вхідна сторінка й health (12.12) | email-відновлення, строк зберігання audit |
+| CP-02 каталог продуктів | DONE | [catalog](src/modules/catalog) | CI: `catalog`, `manifest`; VPS: публікація manifest 1.5.5 (12.12) | наявність і підпис образу не перевіряються |
+| CP-03 заказчики, instances | DONE | [instances](src/modules/instances), [customers](src/modules/customers) | CI: `customers`, `api` (C-T02) | володіння доменом не перевіряється |
+| CP-04 тарифи | DONE | [plans](src/modules/plans) | CI: `plans` (C-T03) | позначка нереалізованих features |
+| CP-05 підписки, ручні оплати | DONE | [subscriptions](src/modules/subscriptions) | CI: `subscriptions` (C-T01, C-T03) | cron сповіщень у репозиторії не заданий, email, повернення |
+| CP-06 API і SDK | DONE | [API](src/app/api/v1), [SDK](packages/sdk/README.md) | CI: `api` (C-T04, C-T07), HTTP | продукти не надсилають heartbeat; наскрізний FULL→SAFE на VPS не зафіксований; LegalTech не інтегрований |
+| CP-07 dashboard, витрати | DONE | [dashboard](src/modules/dashboard), [expenses](src/modules/expenses) | CI: `dashboard`, `launch` | історія MRR, регулярні витрати |
+| CP-08 ручний provisioning | DONE | [deploy](deploy/README.md), [bundle](src/modules/deployments) | CI: `provisioning`, `bundle`, `upgrade`; локально: `tests/provisioning`, `tests/isolation`; VPS: тестові LegalTech і BeautyTech (06–07.12), rollback LegalTech | агент відсутній, кроки відмічаються вручну |
+| CP-09 backup, моніторинг | IN_PROGRESS | [backup instance](deploy/README.md), [копії поза VPS](deploy/backup/README.md), [план](docs/cp-09-plan.md) | локально: `tests/backup` (instance), `tests/offsite` (16.12, без B2; доданий у CI, там ще не запускався); VPS: щоденний дамп і пробне відновлення PostgreSQL (10.12) | встановлення на VPS і B2, пробне відновлення (RPO/RTO), heartbeat |
+| CP-10 deployment agent | TODO | — | — | не починалось |
+| CP-11 платіжний адаптер | TODO | — | — | не починалось |
+| CP-12 релізи | TODO | частково вручну: [upgrade](src/modules/deployments/service.ts) | CI: `upgrade` | staging, canary, автоматичний rollback |
+| CP-13 ролі, підтримка | TODO | лише enum ролей у [schema](prisma/schema.prisma) | — | матриця прав, тикети |
+| CP-14 мультисерверність | TODO | лише облік [серверів і ємності](src/modules/servers) | CI: `provisioning` (ємність) | scheduling, перенесення instance |
 
 ## Локальний запуск
 Потрібні Node 24 (`nvm use`) і Docker.
@@ -32,7 +64,7 @@ npm run build && npm run test:e2e     # HTTP проти зібраного за�
 4. Запустити `central` без відкритих назовні портів, перед ним Caddy з `Caddyfile`.
 5. OWNER: `docker run -it ... central-tools node_modules/.bin/tsx scripts/create-owner.ts` з усіма трьома змінними.
 
-Staging ще не розгортався: хостинг не обраний.
+Це інструкція, а не опис наявного середовища: **staging не розгорнутий**. Робочий Central з 09.12.2026 працює на VPS з образів GHCR (`ghcr.io/kivicom/central`, `central-tools`, за digest); його compose-файл у репозиторії не зберігається.
 
 ## Доступ
 - Лише email + пароль + TOTP. Реєстрації немає.
@@ -47,7 +79,14 @@ Staging ще не розгортався: хостинг не обраний.
 ## Каталог продуктів
 Продукт реєструється в UI: `/products/new` → JSON manifest → «Перевірити» → причина й підтвердження. Нова версія: сторінка продукту → «Опублікувати нову версію», `version` має зростати.
 
-- Приклади: `examples/manifests/`. **Image digest у них — заглушки з нулів**, ресурси, health path і схеми конфігурації орієнтовні. Перед реальним підключенням заміни.
+- Приклади: `examples/manifests/`. Digest образів звірені з GHCR 16.12.2026 (перед підключенням звір ще раз із registry, а не з підсумком CI):
+
+  | Manifest | Образ | Digest відповідає commit |
+  |---|---|---|
+  | `beautytech.json` 1.5.6 | `nail-booking` | `8c22821` (останній `main`) |
+  | `beautytech.json` 1.5.6 | `nail-studio` | `5c30a39` (останній `main`) |
+  | `legaltech.json` 1.1.0 | `legaltech` (репозиторій `advokat`) | `dcc172d` — **відстає** від `main` `e395f48` (LT-15); manifest також не описує `STAFF_ENCRYPTION_KEY`, потрібний для акаунтів співробітників |
+  | `demo-product.json` 1.0.0 | `demo` | заглушка з нулів, не розгортається |
 - `ALLOWED_IMAGE_PREFIXES` (env): дозволені префікси образів, кожен із `/` на кінці. Порожній список відхиляє всі образи.
 - Опубліковану версію змінити не можна, продукт не видаляється, лише архівується.
 - **`manifestFormat: 2`** потрібен для розгортання: у компонента є `port`, `domain`, `database` (`none`/`postgres`/`mongo`) та `env`; у secret — `source` (`generated`/`manual`). Джерела `env`: `secret`, `config`, `database`, `internalUrl`, `publicUrl`, `publicHost`, `central` (`value`: `instanceId`, `baseUrl` = origin `BETTER_AUTH_URL`, `publicKeys` = `kid=<base64 SPKI DER>` з ключа підпису `ENTITLEMENT_SIGNING_*`; без ключа підпису bundle такого manifest не видається). Central віддає в bundle лише поточний ключ: після ротації ключа підпису (новий файл і `ENTITLEMENT_SIGNING_KID`) перевидайте bundle кожного instance і перезапустіть його бот, інакше instances не приймуть нові snapshot і після закінчення кешу перейдуть у SAFE. Format 1 приймається, але не розгортатиметься.
@@ -67,7 +106,8 @@ Staging ще не розгортався: хостинг не обраний.
 - Central **нічого не виконує на сервері**. Після старту розгортання на сторінці instance з'являється «Завантажити файли запуску»: `compose.yaml`, `site.caddy`, `bundle.env`, `provision.sh`, інструкція ([deploy/README.md](deploy/README.md)). Значень секретів у bundle немає.
 - Локальна перевірка скрипта на двох тестових instances: `tests/provisioning/run.sh` (потрібен Docker, порти 5055 і 18443; у CI не запускається).
 - Збій: відмітити з приміткою (без паролів), виправити, відмітити той самий крок успішним.
-- Поки розгортання не відкочене, не можна архівувати instance, змінити сервер, версію manifest чи видалити домен компонента.
+- Поки розгортання не відкочене, не можна архівувати instance, змінити сервер чи видалити домен компонента.
+- Версію manifest розгорнутого instance змінює сторінка «Оновити» (BT-17; старіша версія потребує підтвердження). Після цього знову завантаж bundle й виконай кроки на сервері.
 - Підписка не створюється й не активується автоматично.
 - Після міграції повторно виконай `scripts/runtime-role.sql`.
 - **Відкат:** міграція лише додає таблиці та nullable-колонки, попередній образ запускається. Але він не знає про розгортання й дозволить архів такого instance; manifest format 2 він не публікуватиме.
@@ -116,6 +156,15 @@ Endpoints instance: `GET config|entitlements|subscription`, `POST heartbeat|even
 Кожна page, Server Action і route handler викликає `requireOwner()` або `ownerMutation()`. Винятки — `src/app/api/v1/`: там кожен метод загортається в `instanceRoute()`. `tests/integration/coverage.test.ts` падає, якщо guard забули. Бізнес-зміни роби через `ownerMutation`: запис audit потрапляє в ту саму транзакцію.
 
 ## Backup і restore
-Ще не реалізовано (CP-09). До production потрібні зашифровані копії БД та окреме збереження `BETTER_AUTH_SECRET`: без нього TOTP-секрети не розшифрувати.
+Це дві різні речі.
+
+**Instance клієнта (ручна копія, BT-11).** `./provision.sh backup` і `restore` у каталозі instance: зашифровані дампи БД і `secrets.env`, перевірка кількостей записів ([інструкція](deploy/README.md)). Запускається вручну, нікуди не відправляє; перевірено локально `tests/backup/run.sh`.
+
+**Сама Central Platform.** Команди backup/restore у репозиторії немає. На VPS налаштований щоденний дамп БД Central (скрипт поза репозиторієм), копії лежать на тому ж сервері. Окремо треба зберігати:
+- `BETTER_AUTH_SECRET` — без нього TOTP-секрети не розшифрувати;
+- private key підпису entitlements — без нього доведеться міняти public key в усіх продуктах;
+- паролі БД і конфігурацію запуску Central.
+
+Копії поза VPS з окремим набором ключів реалізовані скриптом [deploy/backup](deploy/backup/README.md), але **на VPS ще не встановлені**; пробного відновлення Central цілком ще не було (CP-09, [план](docs/cp-09-plan.md)). До першого платного клієнта його треба закрити.
 
 Рішення та обмеження: [docs/decisions.md](docs/decisions.md).

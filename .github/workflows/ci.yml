@@ -37,6 +37,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run test:e2e
+      - run: tests/offsite/run.sh
 
   # Builds the container images on every push (proves the Dockerfile works); publishes only from main, after the tests.
   # central: the application. central-tools: migrations and the owner/MFA CLI (docker build --target tools).
