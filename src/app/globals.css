@@ -163,3 +163,9 @@ body:has(> .shell) { max-width: none; margin: 0; padding: 0; }
   .features li { grid-template-columns: 1fr; }
   .features .limit { grid-column: auto; }
 }
+
+/* Публічна сторінка тарифів */
+.plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; padding: 0; list-style: none; }
+.plans > li { border: 1px solid var(--line); border-radius: 0.75rem; padding: 0 1.25rem 0.75rem; }
+.plans ul { padding-left: 1.125rem; }
+.price strong { font-size: 2rem; letter-spacing: -0.02em; }

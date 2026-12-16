@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 const PUBLIC = new Set([
   "src/app/(public)/login/page.tsx",
   "src/app/(public)/login/2fa/page.tsx",
+  "src/app/(public)/pricing/page.tsx",
   "src/app/api/health/route.ts",
   "src/app/api/auth/[...all]/route.ts",
 ]);
