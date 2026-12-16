@@ -7,7 +7,7 @@ const [instanceId, hostname, image, directory] = process.argv.slice(2) as [strin
 const manifest = JSON.parse(readFileSync("examples/manifests/demo-product.json", "utf8"));
 // Демо-образ без Prisma, тому міграцій немає.
 Object.assign(manifest.components[0], { image, migrationHook: "none" });
-const parsed = parseManifest(JSON.stringify(manifest), ["localhost:5055/"]);
+const parsed = parseManifest(JSON.stringify(manifest), [process.env.ALLOWED ?? "localhost:5055/"]);
 if (!parsed.ok) throw new Error(parsed.errors.join("; "));
 
 mkdirSync(directory, { recursive: true });
