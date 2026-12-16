@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.central.pull-backups</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>__HOME__/.local/bin/pull-backups.sh</string>
+  </array>
+  <!-- Щодня о 10:00 за часом Mac; пропущений під час сну запуск виконується після пробудження. Плюс при вході. -->
+  <key>StartCalendarInterval</key>
+  <dict><key>Hour</key><integer>10</integer><key>Minute</key><integer>0</integer></dict>
+  <key>RunAtLoad</key><true/>
+  <key>StandardOutPath</key><string>__HOME__/Library/Logs/pull-backups.log</string>
+  <key>StandardErrorPath</key><string>__HOME__/Library/Logs/pull-backups.log</string>
+</dict>
+</plist>
