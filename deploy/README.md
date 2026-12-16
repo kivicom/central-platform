@@ -6,7 +6,24 @@
 - Вхід у registry: `docker login ghcr.io` з токеном лише на читання пакетів.
 - DNS A-запис кожного домену вказує на сервер.
 
-## Для кожного instance
+## Новий instance однією командою (BT-23)
+```bash
+install -d -m 700 /opt/central-ops && install -m 700 new-instance.sh /opt/central-ops/   # один раз
+/opt/central-ops/new-instance.sh create bundle.tar --dry-run   # DNS-підказка і план, нічого не змінює
+/opt/central-ops/new-instance.sh create bundle.tar             # усі кроки, health, запис для VPS_LAYOUT.md
+```
+Ручні секрети (`BOT_TOKEN`, `ADMIN_PASSWORD`, `CENTRAL_CREDENTIAL` ...) скрипт запитає; згенеровані, зокрема `SETTINGS_ENCRYPTION_KEY`,
+створює `provision.sh secrets`. Після збою: `new-instance.sh resume <проєкт>`. Наявний каталог з compose не перезаписується.
+
+**Зняття.** `new-instance.sh remove <проєкт>` прибирає маршрут і контейнери, дані лишаються. Повне видалення (volumes,
+`secrets.env`, каталог) лише з `--delete-data`; спершу зроби `provision.sh backup` — наявні копії з `backups/`
+переносяться в `/opt/instances-removed/`. Обидва варіанти вимагають ввести назву проєкту (`CONFIRM_REMOVE=<проєкт>`).
+Далі вручну: монітор, копії, `VPS_LAYOUT.md`, DNS, instance у Central.
+
+Моніторинг: [monitor](monitor/README.md). Копії на Mac: [offsite-mac](offsite-mac/README.md). Сповіщення про trial і оплату:
+`install -m 644 cron/central-notifications /etc/cron.d/central-notifications`.
+
+## Для кожного instance вручну
 ```bash
 umask 077 && mkdir -p /opt/instances/<назва> && tar -xf bundle.tar -C /opt/instances/<назва>
 cd /opt/instances/<назва>
