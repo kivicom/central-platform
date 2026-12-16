@@ -1,0 +1,2 @@
+# /etc/cron.d/central-monitor (root, 0644)
+*/2 * * * * root timeout -k 10 100 /opt/central-monitor/monitor.sh >>/var/log/central-monitor.log 2>&1
